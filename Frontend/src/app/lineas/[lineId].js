@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { ActivityIndicator, StyleSheet, View } from "react-native"
-import { useLocalSearchParams } from "expo-router"
+import { router, useLocalSearchParams } from "expo-router"
 import { Ionicons } from "@expo/vector-icons"
 import { AppText } from "../../components/AppText"
 import { Badge } from "../../components/Badge"
@@ -90,6 +90,24 @@ export default function LineDetailScreen() {
                     {line.notice}
                 </Notice>
             )}
+
+            <Card
+                onPress={() => router.push(`/vehiculos?lineId=${line.id}`)}
+                accessibilityLabel={`Ver vehículos de la línea ${line.code}`}
+            >
+                <View style={styles.vehicleLink}>
+                    <View style={[styles.vehicleLinkIcon, { backgroundColor: colors.primarySoft }]}>
+                        <Ionicons name="navigate" size={20} color={colors.primary} />
+                    </View>
+                    <View style={styles.flex}>
+                        <AppText variant="label">Vehículos en vivo</AppText>
+                        <AppText variant="caption" tone="muted">
+                            Mira dónde están los vehículos de esta línea.
+                        </AppText>
+                    </View>
+                    <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+                </View>
+            </Card>
 
             {!line.routes.length ? (
                 <Notice tone="info">Esta línea todavía no tiene recorridos publicados.</Notice>
@@ -211,6 +229,18 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         gap: 8
+    },
+    vehicleLink: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12
+    },
+    vehicleLinkIcon: {
+        width: 42,
+        height: 42,
+        borderRadius: 12,
+        alignItems: "center",
+        justifyContent: "center"
     },
     flex: {
         flex: 1

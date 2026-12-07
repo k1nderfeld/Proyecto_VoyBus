@@ -61,7 +61,7 @@ npx expo start -c
 
 - 4 líneas: 101, 102, 103 (suspendida) y 104 (desactivada, no aparece en la app).
 - 11 paraderos: PA001 a PA010, más PA011 (desactivado).
-- 6 recorridos (ida y regreso de cada línea) con sus horarios, y 3 vehículos.
+- 6 recorridos (ida y regreso de cada línea) con sus horarios, 10 vehículos y 10 viajes activos con posición.
 - Cuentas demo:
 
 | Cuenta | Correo | Contraseña | Rol |
@@ -81,7 +81,7 @@ En modo desarrollo, la pantalla de inicio de sesión muestra las cuentas demo de
 
 ## Cómo probar la app
 
-1. **Sin iniciar sesión:** en *Líneas*, busca "portada" o "101" y abre una línea. Cambia entre Ida y Regreso: se actualizan el mapa, los paraderos y los horarios. En *Paraderos*, mueve el mapa para cargar los de la zona, o busca "colon" en *Buscar*.
+1. **Sin iniciar sesión:** en *Líneas*, busca "portada" o "101" y abre una línea. Cambia entre Ida y Regreso: se actualizan el mapa, los paraderos y los horarios. En *Paraderos*, mueve el mapa para cargar los de la zona, o busca "colon" en *Buscar*. En *Vehículos*, elige una línea y toca un vehículo para ver su recorrido, sentido y última ubicación; el mapa se actualiza solo cada pocos segundos.
 2. **Registro:** en *Perfil*, toca *Crear una cuenta*. La contraseña debe tener entre 8 y 15 caracteres, con mayúscula, minúscula, número y símbolo. Después ingresa el código de verificación (sin SMTP, búscalo en la consola del backend). Si intentas entrar antes de verificar, la app ofrece *Verificar ahora*.
 3. **Inicio de sesión:** entra con la cuenta del pasajero demo.
 4. **Favoritos:** toca el corazón en una línea o un paradero. Aparecen en la pestaña *Favoritos* y en *Inicio*.
@@ -112,7 +112,7 @@ Backend/
     controllers/  reciben la petición y arman la respuesta
     middlewares/  autenticación, roles, validación, subida de fotos
     models/       modelos de Sequelize (usuarios, red, viajes)
-    routes/       rutas de la API (/api/auth, /api/users, /api/lines, /api/stops)
+    routes/       rutas de la API (/api/auth, /api/users, /api/lines, /api/stops, /api/vehicles)
     services/     reglas de negocio
     seeders/      datos iniciales
 Frontend/

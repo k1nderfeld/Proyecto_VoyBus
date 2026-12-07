@@ -29,6 +29,7 @@ export default function TabsLayout() {
             <Tabs.Screen name="index" options={{ title: "Inicio", tabBarIcon: tabIcon("home") }} />
             <Tabs.Screen name="lineas" options={{ title: "Líneas", tabBarIcon: tabIcon("bus") }} />
             <Tabs.Screen name="paraderos" options={{ title: "Paraderos", tabBarIcon: tabIcon("location") }} />
+            <Tabs.Screen name="vehiculos" options={{ title: "Vehículos", tabBarIcon: tabIcon("navigate") }} />
             <Tabs.Screen
                 name="favoritos"
                 options={{ title: "Favoritos", tabBarIcon: tabIcon("heart"), href: hideFavorites ? null : undefined }}

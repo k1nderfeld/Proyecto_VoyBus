@@ -30,6 +30,12 @@ const shortcuts = [
         icon: "location",
         title: "Paraderos",
         description: "Encuentra paraderos en el mapa y las líneas que pasan por ellos."
+    },
+    {
+        href: "/vehiculos",
+        icon: "navigate",
+        title: "Vehículos en vivo",
+        description: "Mira en el mapa los vehículos que están haciendo viaje y filtra por línea."
     }
 ]
 

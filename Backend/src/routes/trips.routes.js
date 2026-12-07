@@ -1,6 +1,14 @@
 const { Router } = require("express")
 const { body } = require("express-validator")
-const { linkVehicle, getActiveLink, unlinkVehicle } = require("../controllers/trips.controller")
+const {
+    linkVehicle,
+    getActiveLink,
+    unlinkVehicle,
+    listDestinations,
+    getStopRequest,
+    requestStop,
+    cancelStopRequest
+} = require("../controllers/trips.controller")
 const validateFields = require("../middlewares/validateFields")
 const { optionalAuthenticate } = require("../middlewares/authenticate")
 const TripLink = require("../models/tripLink")
@@ -21,6 +29,14 @@ const methodRule = body("method")
     .optional()
     .isIn(TripLink.METHODS).withMessage("El método de vinculación no es válido.")
 
+const stopIdRule = body("stopId")
+    .custom((value) =>
+        (typeof value === "string" || typeof value === "number") &&
+        /^\d+$/.test(String(value)) &&
+        Number(value) >= 1
+    )
+    .withMessage("El paradero seleccionado no es válido.")
+
 const guestTokenBodyRule = body("guestToken")
     .optional({ values: "falsy" })
     .isString().withMessage("La vinculación indicada no es válida.")
@@ -35,5 +51,37 @@ router.post("/links", optionalAuthenticate, [codeRule, methodRule, guestTokenBod
 router.get("/links/active", optionalAuthenticate, [guestTokenQueryRule], validateFields, getActiveLink)
 
 router.delete("/links/active", optionalAuthenticate, [guestTokenQueryRule], validateFields, unlinkVehicle)
+
+router.get(
+    "/links/active/destinations",
+    optionalAuthenticate,
+    [guestTokenQueryRule],
+    validateFields,
+    listDestinations
+)
+
+router.get(
+    "/links/active/stop-requests",
+    optionalAuthenticate,
+    [guestTokenQueryRule],
+    validateFields,
+    getStopRequest
+)
+
+router.post(
+    "/links/active/stop-requests",
+    optionalAuthenticate,
+    [stopIdRule, guestTokenBodyRule],
+    validateFields,
+    requestStop
+)
+
+router.delete(
+    "/links/active/stop-requests",
+    optionalAuthenticate,
+    [guestTokenQueryRule],
+    validateFields,
+    cancelStopRequest
+)
 
 module.exports = router

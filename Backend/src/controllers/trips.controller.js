@@ -59,8 +59,89 @@ const unlinkVehicle = async (req, res) => {
     }
 }
 
+const listDestinations = async (req, res) => {
+    try {
+        const result = await tripsService.listDestinations({
+            auth: req.auth,
+            guestToken: req.query.guestToken
+        })
+
+        return res.json({
+            success: true,
+            message: result.destinations.length
+                ? "Destinos disponibles obtenidos correctamente."
+                : "No hay paraderos disponibles para elegir en este viaje.",
+            data: result
+        })
+    } catch (error) {
+        return respondWithError(res, error, "No se pudieron cargar los destinos del viaje.")
+    }
+}
+
+const getStopRequest = async (req, res) => {
+    try {
+        const request = await tripsService.getStopRequest({
+            auth: req.auth,
+            guestToken: req.query.guestToken
+        })
+
+        return res.json({
+            success: true,
+            message: request
+                ? "Solicitud de parada obtenida correctamente."
+                : "No tienes una solicitud de parada pendiente.",
+            data: request ? tripsService.formatStopRequest(request) : null
+        })
+    } catch (error) {
+        return respondWithError(res, error, "No se pudo consultar tu solicitud de parada.")
+    }
+}
+
+const requestStop = async (req, res) => {
+    try {
+        const result = await tripsService.requestStop({
+            auth: req.auth,
+            guestToken: req.body.guestToken,
+            stopId: Number(req.body.stopId)
+        })
+
+        return res.status(result.created ? 201 : 200).json({
+            success: true,
+            message: !result.created
+                ? "Ya tenías una solicitud para ese paradero."
+                : result.changed
+                    ? "Actualizaste tu solicitud de parada."
+                    : "Solicitud de parada enviada correctamente.",
+            data: tripsService.formatStopRequest(result.request)
+        })
+    } catch (error) {
+        return respondWithError(res, error, "No se pudo enviar la solicitud de parada.")
+    }
+}
+
+const cancelStopRequest = async (req, res) => {
+    try {
+        const request = await tripsService.cancelStopRequest({
+            auth: req.auth,
+            guestToken: req.query.guestToken
+        })
+
+        return res.json({
+            success: true,
+            message: "Cancelaste tu solicitud de parada.",
+            data: tripsService.formatStopRequest(request)
+        })
+    } catch (error) {
+        return respondWithError(res, error, "No se pudo cancelar la solicitud de parada.")
+    }
+}
+
 module.exports = {
     linkVehicle,
     getActiveLink,
-    unlinkVehicle
+    unlinkVehicle,
+    listDestinations,
+    getStopRequest,
+    requestStop,
+    cancelStopRequest
 }
