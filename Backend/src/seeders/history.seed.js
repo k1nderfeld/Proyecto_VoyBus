@@ -7,7 +7,27 @@ const { demoAccounts, demoPassword } = require("../config/demo")
 const vehicles = [
     { code: "BUS001", plate: "ABCD12" },
     { code: "BUS002", plate: "EFGH34" },
-    { code: "BUS003", plate: "IJKL56" }
+    { code: "BUS003", plate: "IJKL56" },
+    { code: "BUS004", plate: "MNOP78" },
+    { code: "BUS005", plate: "QRST90" },
+    { code: "BUS006", plate: "UVWX12" },
+    { code: "BUS007", plate: "YZAB34" },
+    { code: "BUS008", plate: "CDEF56" },
+    { code: "BUS009", plate: "GHIJ78" },
+    { code: "BUS010", plate: "KLMN90" }
+]
+
+const activeTrips = [
+    { line: "101", direction: "outbound", vehicle: "BUS001", stop: "PA004", minutesAgo: 2 },
+    { line: "102", direction: "outbound", vehicle: "BUS002", stop: "PA009", minutesAgo: 1 },
+    { line: "101", direction: "outbound", vehicle: "BUS003", stop: "PA006", minutesAgo: 3 },
+    { line: "101", direction: "inbound", vehicle: "BUS004", stop: "PA007", minutesAgo: 4 },
+    { line: "101", direction: "inbound", vehicle: "BUS005", stop: "PA002", minutesAgo: 6 },
+    { line: "102", direction: "outbound", vehicle: "BUS006", stop: "PA008", minutesAgo: 2 },
+    { line: "102", direction: "inbound", vehicle: "BUS007", stop: "PA010", minutesAgo: 5 },
+    { line: "102", direction: "outbound", vehicle: "BUS008", stop: "PA003", minutesAgo: 1 },
+    { line: "101", direction: "inbound", vehicle: "BUS009", stop: "PA005", minutesAgo: 3 },
+    { line: "102", direction: "inbound", vehicle: "BUS010", stop: "PA001", minutesAgo: 4 }
 ]
 
 // Viajes pasados del pasajero demo. "requests" se aplican en orden (la última es la vigente del registro).
@@ -133,6 +153,39 @@ const seedPassengerTrips = async ({ passenger, driver }, routesByKey, vehiclesBy
     })
 }
 
+const seedActiveTrips = async ({ driver }, routesByKey, vehiclesByCode) => {
+    const stopsByCode = Object.fromEntries((await Stop.findAll()).map((stop) => [stop.code, stop]))
+
+    for (const definition of activeTrips) {
+        const stop = stopsByCode[definition.stop]
+        const lastPositionAt = addMinutes(new Date(), -definition.minutesAgo)
+        const vehicleId = vehiclesByCode[definition.vehicle].id
+        const values = {
+            routeId: routesByKey[`${definition.line}-${definition.direction}`].id,
+            vehicleId,
+            driverId: driver.id,
+            status: "in_progress",
+            startedAt: addMinutes(lastPositionAt, -30),
+            lastLatitude: stop.latitude,
+            lastLongitude: stop.longitude,
+            lastPositionAt
+        }
+
+        const [trip, created] = await Trip.findOrCreate({
+            where: { vehicleId, status: "in_progress" },
+            defaults: values
+        })
+
+        if (!created) {
+            await trip.update({
+                lastLatitude: values.lastLatitude,
+                lastLongitude: values.lastLongitude,
+                lastPositionAt: values.lastPositionAt
+            })
+        }
+    }
+}
+
 const seedHistory = async () => {
     const users = await seedUsers()
     const routesByKey = await findRoutes()
@@ -145,8 +198,10 @@ const seedHistory = async () => {
         await seedPassengerTrips(users, routesByKey, vehiclesByCode)
     }
 
+    await seedActiveTrips(users, routesByKey, vehiclesByCode)
+
     console.log(
-        `Viajes: ${vehicles.length} vehículos y ` +
+        `Viajes: ${vehicles.length} vehículos, ${activeTrips.length} con viaje activo y ` +
         `${existingLinks ? "historial demo ya existente" : `${pastTrips.length} viajes de historial creados`}.`
     )
     console.log(`Cuentas demo: ${demoAccounts.map((account) => account.email).join(", ")}.`)

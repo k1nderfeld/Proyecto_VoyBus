@@ -49,6 +49,29 @@ Trip.init({
     endedAt: {
         type: DataTypes.DATE,
         allowNull: true
+    },
+
+    lastLatitude: {
+        type: DataTypes.DOUBLE,
+        allowNull: true,
+        validate: {
+            min: -90,
+            max: 90
+        }
+    },
+
+    lastLongitude: {
+        type: DataTypes.DOUBLE,
+        allowNull: true,
+        validate: {
+            min: -180,
+            max: 180
+        }
+    },
+
+    lastPositionAt: {
+        type: DataTypes.DATE,
+        allowNull: true
     }
 }, {
     sequelize: db,
