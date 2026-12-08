@@ -6,6 +6,7 @@ const {
     unlinkVehicle,
     listDestinations,
     getStopRequest,
+    getTracking,
     requestStop,
     cancelStopRequest
 } = require("../controllers/trips.controller")
@@ -66,6 +67,14 @@ router.get(
     [guestTokenQueryRule],
     validateFields,
     getStopRequest
+)
+
+router.get(
+    "/links/active/tracking",
+    optionalAuthenticate,
+    [guestTokenQueryRule],
+    validateFields,
+    getTracking
 )
 
 router.post(

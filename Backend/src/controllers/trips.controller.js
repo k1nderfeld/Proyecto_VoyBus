@@ -97,6 +97,23 @@ const getStopRequest = async (req, res) => {
     }
 }
 
+const getTracking = async (req, res) => {
+    try {
+        const tracking = await tripsService.getTracking({
+            auth: req.auth,
+            guestToken: req.query.guestToken
+        })
+
+        return res.json({
+            success: true,
+            message: "Seguimiento de la solicitud obtenido correctamente.",
+            data: tracking
+        })
+    } catch (error) {
+        return respondWithError(res, error, "No se pudo consultar el seguimiento del viaje.")
+    }
+}
+
 const requestStop = async (req, res) => {
     try {
         const result = await tripsService.requestStop({
@@ -142,6 +159,7 @@ module.exports = {
     unlinkVehicle,
     listDestinations,
     getStopRequest,
+    getTracking,
     requestStop,
     cancelStopRequest
 }

@@ -28,6 +28,17 @@ const squaredDistance = (latitudeA, longitudeA, latitudeB, longitudeB) => {
     return (latitudeA - latitudeB) ** 2 + ((longitudeA - longitudeB) * longitudeScale) ** 2
 }
 
+const distanceMeters = (latitudeA, longitudeA, latitudeB, longitudeB) => {
+    const toRadians = (value) => value * Math.PI / 180
+    const latitudeDelta = toRadians(latitudeB - latitudeA)
+    const longitudeDelta = toRadians(longitudeB - longitudeA)
+    const a = Math.sin(latitudeDelta / 2) ** 2 +
+        Math.cos(toRadians(latitudeA)) * Math.cos(toRadians(latitudeB)) * Math.sin(longitudeDelta / 2) ** 2
+    return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+const trackingNotice = "El seguimiento usa la última ubicación conocida del vehículo. VoyBus no puede confirmar que se haya detenido en el paradero ni que hayas descendido."
+
 const tripInclude = {
     model: Trip,
     as: "trip",
@@ -106,11 +117,12 @@ class TripsService {
         const link = await this.requireActiveLink({ auth, guestToken })
         const routeStops = await this.findRouteStops(link.trip.routeId)
         const passedPosition = this.passedPosition(link.trip, routeStops)
-        const currentRequest = await this.closePassedRequest(
+        const pending = await this.refreshRequest(
             await this.findPendingRequest(link.id),
-            routeStops,
-            passedPosition
+            link.trip,
+            routeStops
         )
+        const currentRequest = pending && pending.status !== "closed" ? pending : null
 
         return {
             linkId: link.id,
@@ -140,13 +152,78 @@ class TripsService {
     async getStopRequest({ auth, guestToken }) {
         const link = await this.requireActiveLink({ auth, guestToken })
         const routeStops = await this.findRouteStops(link.trip.routeId)
-        const request = await this.closePassedRequest(
+        const request = await this.refreshRequest(
             await this.findPendingRequest(link.id),
-            routeStops,
-            this.passedPosition(link.trip, routeStops)
+            link.trip,
+            routeStops
         )
 
-        return request
+        return request && request.status !== "closed" ? request : null
+    }
+
+    async getTracking({ auth, guestToken }) {
+        const link = await this.requireActiveLink({ auth, guestToken })
+        const trip = link.trip
+        const routeStops = await this.findRouteStops(trip.routeId)
+        const activeRouteStops = routeStops.filter((routeStop) => routeStop.stop.status === "active")
+        const passedPosition = this.passedPosition(trip, routeStops)
+        const remainingRouteStops = activeRouteStops.filter((routeStop) => routeStop.position > passedPosition)
+        const nextStop = remainingRouteStops[0] || null
+        const request = await this.refreshRequest(
+            await this.findLatestRequest(link.id),
+            trip,
+            routeStops
+        )
+        const requestedRouteStop = request
+            ? routeStops.find((routeStop) => routeStop.stopId === request.stopId) || null
+            : null
+        const pending = request && request.status !== "closed"
+        const stopsToRequestedStop = pending && requestedRouteStop && requestedRouteStop.position > passedPosition
+            ? remainingRouteStops.filter((routeStop) => routeStop.position <= requestedRouteStop.position).length
+            : null
+        const distanceToRequestedStopMeters = pending &&
+            requestedRouteStop &&
+            trip.lastLatitude != null &&
+            trip.lastLongitude != null
+            ? Math.round(distanceMeters(
+                trip.lastLatitude,
+                trip.lastLongitude,
+                requestedRouteStop.stop.latitude,
+                requestedRouteStop.stop.longitude
+            ))
+            : null
+
+        return {
+            linkId: link.id,
+            updatedAt: new Date(),
+            trip: {
+                id: trip.id,
+                status: trip.status,
+                startedAt: trip.startedAt,
+                lastPositionAt: trip.lastPositionAt,
+                lastLocation: trip.lastLatitude != null && trip.lastLongitude != null
+                    ? { latitude: trip.lastLatitude, longitude: trip.lastLongitude }
+                    : null
+            },
+            vehicle: {
+                id: trip.vehicle.id,
+                code: trip.vehicle.code,
+                plate: trip.vehicle.plate
+            },
+            line: formatLine(trip.route.line),
+            route: formatRoute(trip.route),
+            request: request ? this.formatStopRequest(request) : null,
+            requestedStop: requestedRouteStop ? this.formatRouteStop(requestedRouteStop) : null,
+            nextStop: nextStop ? this.formatRouteStop(nextStop) : null,
+            progress: {
+                totalStops: activeRouteStops.length,
+                passedStops: activeRouteStops.filter((routeStop) => routeStop.position <= passedPosition).length,
+                remainingStops: remainingRouteStops.length,
+                stopsToRequestedStop,
+                distanceToRequestedStopMeters
+            },
+            notice: trackingNotice
+        }
     }
 
     async requestStop({ auth, guestToken, stopId }) {
@@ -159,10 +236,10 @@ class TripsService {
         }
 
         const passedPosition = this.passedPosition(link.trip, routeStops)
-        const pending = await this.closePassedRequest(
+        const pending = await this.refreshRequest(
             await this.findPendingRequest(link.id),
-            routeStops,
-            passedPosition
+            link.trip,
+            routeStops
         )
 
         if (routeStop.position <= passedPosition) {
@@ -187,15 +264,21 @@ class TripsService {
         })
 
         request.stop = routeStop.stop
+        await this.refreshRequest(request, link.trip, routeStops)
 
         return { request, created: true, changed: Boolean(pending) }
     }
 
     async cancelStopRequest({ auth, guestToken }) {
         const link = await this.requireActiveLink({ auth, guestToken })
-        const request = await this.findPendingRequest(link.id)
+        const routeStops = await this.findRouteStops(link.trip.routeId)
+        const request = await this.refreshRequest(
+            await this.findPendingRequest(link.id),
+            link.trip,
+            routeStops
+        )
 
-        if (!request) {
+        if (!request || request.status === "closed") {
             throw new HttpError(404, "No tienes una solicitud de parada pendiente.")
         }
 
@@ -237,20 +320,43 @@ class TripsService {
         })
     }
 
-    async closePassedRequest(request, routeStops, passedPosition) {
-        if (!request) return null
+    async findLatestRequest(tripLinkId) {
+        return StopRequest.findOne({
+            where: { tripLinkId },
+            include: [{ model: Stop, as: "stop" }],
+            order: [["requestedAt", "DESC"], ["id", "DESC"]]
+        })
+    }
+
+    async refreshRequest(request, trip, routeStops) {
+        if (!request || request.status === "closed") return request
 
         const routeStop = routeStops.find((item) => item.stopId === request.stopId)
 
-        if (!routeStop || routeStop.position > passedPosition) return request
+        if (!routeStop) return request
 
-        await request.update({
-            status: "closed",
-            closeReason: "stop_passed",
-            closedAt: new Date()
-        })
+        const passedPosition = this.passedPosition(trip, routeStops)
 
-        return null
+        if (routeStop.position <= passedPosition) {
+            await request.update({
+                status: "closed",
+                closeReason: "stop_passed",
+                closedAt: new Date()
+            })
+
+            return request
+        }
+
+        const nextStop = routeStops.find((item) =>
+            item.position > passedPosition && item.stop.status === "active"
+        )
+        const status = nextStop && nextStop.position === routeStop.position ? "next" : "sent"
+
+        if (request.status !== status) {
+            await request.update({ status })
+        }
+
+        return request
     }
 
     passedPosition(trip, routeStops) {
@@ -389,6 +495,15 @@ class TripsService {
                     status: request.stop.status
                 }
                 : null
+        }
+    }
+
+    formatRouteStop(routeStop) {
+        return {
+            position: routeStop.position,
+            ...formatStopSummary(routeStop.stop),
+            latitude: routeStop.stop.latitude,
+            longitude: routeStop.stop.longitude
         }
     }
 }
