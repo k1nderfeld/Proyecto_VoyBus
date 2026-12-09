@@ -8,6 +8,7 @@ import { Button } from "../../components/Button"
 import { Card } from "../../components/Card"
 import { Fact } from "../../components/Fact"
 import { LineBadge } from "../../components/LineBadge"
+import { ListItem } from "../../components/ListItem"
 import { LocationNotice } from "../../components/LocationNotice"
 import { RequireAuth } from "../../components/RequireAuth"
 import { Screen } from "../../components/Screen"
@@ -19,6 +20,7 @@ import { useApiData } from "../../hooks/useApiData"
 import { api } from "../../api/client"
 import { formatLongDate, formatTime } from "../../lib/format"
 import {
+    complianceTone,
     formatTimeRange,
     plannedTripStatusTone,
     shiftStatusTone,
@@ -29,6 +31,7 @@ import {
 
 // Asignación del conductor (VEH-01): turno vigente con su vehículo, horario y viajes planificados.
 // Desde aquí se inicia el siguiente viaje del turno.
+// VEH-03: inicio y término del turno con el estado del vehículo, incidencias y acceso a los turnos.
 export default function ShiftTab() {
     return (
         <RequireAuth driverOnly title="Turno" fallback="/">
@@ -108,6 +111,8 @@ function ShiftContent() {
                     icon="calendar-outline"
                     title="No tienes turnos asignados"
                     description="Cuando el administrador te asigne un turno, aparecerá aquí con su vehículo y sus viajes."
+                    actionLabel="Ver turnos anteriores"
+                    onAction={() => router.push("/conductor/turnos?scope=past")}
                 />
             </Screen>
         )
@@ -125,9 +130,22 @@ function ShiftContent() {
 
             <ShiftCard shift={shift} />
 
-            {shift.status === "planned" && (
-                <Notice tone="warning" title="Turno sin iniciar">
-                    Debes iniciar el turno antes de comenzar sus viajes.
+            {shift.status === "planned" && <StartShiftCard shift={shift} />}
+
+            {shift.status === "in_progress" && <ShiftActions shift={shift} tripInProgress={Boolean(driverTrip.trip)} />}
+
+            {shift.compliance.start.canJustify && !shift.compliance.start.justification && (
+                <Notice tone="warning" title={shift.compliance.start.statusLabel}>
+                    <AppText variant="caption" tone="soft">
+                        Puedes explicar el motivo del atraso en el detalle del turno.
+                    </AppText>
+                    <Button
+                        title="Justificar"
+                        size="sm"
+                        variant="ghost"
+                        onPress={() => router.push(`/conductor/turnos/${shift.id}`)}
+                        style={styles.inlineButton}
+                    />
                 </Notice>
             )}
 
@@ -168,6 +186,21 @@ function ShiftContent() {
                 Al iniciar un viaje, la app comparte la ubicación del teléfono hasta que lo finalices. Mantén la app
                 abierta: la pantalla quedará encendida mientras dure el viaje.
             </Notice>
+
+            <Card>
+                <ListItem
+                    icon="calendar-outline"
+                    title="Mis turnos"
+                    description="Turnos próximos y anteriores, con su cumplimiento"
+                    onPress={() => router.push("/conductor/turnos")}
+                />
+                <ListItem
+                    icon="warning-outline"
+                    title="Incidencias"
+                    description="Problemas del vehículo o del recorrido informados"
+                    onPress={() => router.push("/conductor/incidencias")}
+                />
+            </Card>
         </Screen>
     )
 }
@@ -234,12 +267,72 @@ function ShiftCard({ shift }) {
             <View style={styles.facts}>
                 <Fact icon="time-outline" label="Horario del turno" value={formatTimeRange(shift.plannedStartAt, shift.plannedEndAt)} />
                 {shift.actualStartAt && (
-                    <Fact icon="play-circle-outline" label="Inicio registrado" value={formatTime(shift.actualStartAt)} />
+                    <Fact icon="play-circle-outline" label="Inicio registrado" value={formatTime(shift.actualStartAt)}>
+                        <Badge label={shift.compliance.start.statusLabel} tone={complianceTone(shift.compliance.start.status)} />
+                    </Fact>
                 )}
                 <Fact icon="construct-outline" label="Estado del vehículo">
                     <Badge label={vehicle.statusLabel} tone={vehicleStatusTone(vehicle.status)} />
                 </Fact>
+                {shift.vehicleReception?.notes && (
+                    <Fact icon="document-text-outline" label="Observaciones al recibirlo" value={shift.vehicleReception.notes} />
+                )}
             </View>
+        </Card>
+    )
+}
+
+// Turno planificado (VEH-03): se inicia informando el estado en que se recibe el vehículo. El backend
+// permite hacerlo desde una hora antes del inicio planificado.
+function StartShiftCard({ shift }) {
+    const [now] = useState(() => Date.now())
+    const availableFrom = new Date(shift.tripsAvailableFrom).getTime()
+    const tooEarly = now < availableFrom
+
+    return (
+        <Card>
+            <View style={styles.cardText}>
+                <AppText variant="subtitle">Turno sin iniciar</AppText>
+                <AppText variant="caption" tone="muted">
+                    {tooEarly
+                        ? `Podrás iniciarlo desde las ${formatTime(shift.tripsAvailableFrom)}. Debes iniciar el turno antes de comenzar sus viajes.`
+                        : "Inicia el turno informando el estado en que recibes el vehículo. Después podrás comenzar sus viajes."}
+                </AppText>
+            </View>
+            <Button
+                title="Iniciar turno"
+                icon="play-outline"
+                disabled={tooEarly}
+                onPress={() => router.push(`/conductor/estado-vehiculo?turno=${shift.id}&accion=iniciar`)}
+            />
+        </Card>
+    )
+}
+
+// Acciones del turno en curso (VEH-03): informar una incidencia y terminar el turno. El turno no se
+// puede terminar con un viaje en curso.
+function ShiftActions({ shift, tripInProgress }) {
+    return (
+        <Card>
+            <AppText variant="subtitle">Acciones del turno</AppText>
+            <Button
+                title="Informar incidencia"
+                icon="warning-outline"
+                variant="secondary"
+                onPress={() => router.push("/conductor/incidencias/nueva")}
+            />
+            <Button
+                title="Terminar turno"
+                icon="stop-circle-outline"
+                variant="ghost"
+                disabled={tripInProgress}
+                onPress={() => router.push(`/conductor/estado-vehiculo?turno=${shift.id}&accion=terminar`)}
+            />
+            {tripInProgress && (
+                <AppText variant="caption" tone="muted" align="center">
+                    Finaliza el viaje en curso para terminar el turno.
+                </AppText>
+            )}
         </Card>
     )
 }
@@ -312,5 +405,12 @@ const styles = StyleSheet.create({
     },
     facts: {
         gap: 10
+    },
+    cardText: {
+        gap: 4
+    },
+    inlineButton: {
+        alignSelf: "flex-start",
+        marginTop: 4
     }
 })
