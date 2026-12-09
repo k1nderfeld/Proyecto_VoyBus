@@ -61,13 +61,16 @@ npx expo start -c
 
 - 4 líneas: 101, 102, 103 (suspendida) y 104 (desactivada, no aparece en la app).
 - 11 paraderos: PA001 a PA010, más PA011 (desactivado).
-- 6 recorridos (ida y regreso de cada línea) con sus horarios, 10 vehículos y 10 viajes activos con posición.
+- 6 recorridos (ida y regreso de cada línea) con sus horarios, 10 vehículos y 10 viajes activos con posición, cada uno con su propio conductor.
+- Dos turnos para el conductor demo con el vehículo BUS002: uno vigente (comienza unos 45 minutos antes de ejecutar el seed, con cuatro viajes de la línea 102, el primero ya en curso) y otro para el día siguiente a las 07:00.
 - Cuentas demo:
 
 | Cuenta | Correo | Contraseña | Rol |
 |---|---|---|---|
 | Pasajero | `pasajero@voybus.cl` | `Demo123!` | Pasajero, con 6 viajes en su historial |
-| Conductor | `conductor@voybus.cl` | `Demo123!` | Conductor |
+| Conductor | `conductor@voybus.cl` | `Demo123!` | Conductor de BUS002, con turnos asignados |
+
+Los otros nueve vehículos en circulación los conducen `conductor01@voybus.cl` y `conductor03@voybus.cl` a `conductor10@voybus.cl`, con la misma contraseña. No aparecen en el login de la app.
 
 La contraseña de las cuentas demo se puede cambiar con `SEED_DEMO_PASSWORD` en `Backend/.env` (antes de ejecutar el seed). Si la contraseña tiene `#`, escríbela entre comillas (`SEED_DEMO_PASSWORD="Clave#123"`): sin comillas, en un `.env` el `#` inicia un comentario y la clave queda cortada. Las cuentas demo ya están verificadas.
 
@@ -93,6 +96,29 @@ En modo desarrollo, la pantalla de inicio de sesión muestra las cuentas demo de
 10. **Conductor:** con la cuenta del conductor no aparecen Favoritos ni Historial.
 11. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
 
+## API del conductor
+
+Las pantallas del conductor todavía no están en la app; la API se puede probar con Postman o una herramienta similar. Todas las rutas requieren la sesión de una cuenta de conductor (`Authorization: Bearer <token>`, obtenido con `POST /api/auth/login`).
+
+### Viaje y ubicación GPS (VEH-01)
+
+| Método | Ruta | Para qué |
+|---|---|---|
+| GET | `/api/driver/assignment` | Turno vigente: vehículo, horario y viajes planificados con su estado |
+| GET | `/api/driver/trips/current` | Viaje en curso: recorrido, avance, paraderos y última ubicación |
+| POST | `/api/driver/trips` | Inicia un viaje planificado: `{ shiftTripId, latitude, longitude, accuracy?, recordedAt? }` |
+| POST | `/api/driver/trips/:id/locations` | Envía la ubicación: `{ locations: [{ latitude, longitude, accuracy?, recordedAt? }] }` |
+| POST | `/api/driver/trips/:id/finish` | Finaliza el viaje y deja de aceptar ubicaciones |
+
+- Un conductor no puede tener dos viajes en curso, ni iniciar viajes con un vehículo fuera de servicio, de una línea suspendida o desactivada, o fuera del horario del turno (desde una hora antes de su inicio hasta una hora después de su término).
+- Iniciar un viaje exige la ubicación del teléfono. Las ubicaciones con un margen de error mayor a 100 m, anteriores a la última registrada o enviadas con menos de 2 segundos de diferencia se descartan e informan en `ignored`.
+- Tras un corte de conexión, la app puede enviar en un solo pedido las ubicaciones acumuladas (hasta 50), cada una con su `recordedAt`.
+- Si no llegan ubicaciones durante 30 segundos, la respuesta marca la última como atrasada (`location.isStale`), conservando su hora.
+- Un paradero se considera superado cuando el vehículo está más cerca de un paradero posterior. El avance se guarda y no retrocede, y con cada ubicación se actualizan las solicitudes de parada de los pasajeros (*Próxima* o *Cerrada*).
+- Al finalizar el viaje se cierran las vinculaciones de los pasajeros y sus solicitudes pendientes, y el vehículo deja de aparecer en el mapa.
+
+**Prueba rápida:** con la cuenta del conductor demo, consulta `/api/driver/trips/current` (viaje de BUS002 en curso, con la solicitud del pasajero demo para La Portada). Envía ubicaciones de los paraderos del recorrido (por ejemplo PA003 `-23.6334, -70.3921` y luego PA010 `-23.5000, -70.4250`): al acercarse a La Portada, la solicitud del pasajero pasa a *Próxima*. Finaliza el viaje e inicia el siguiente con el `id` de `nextPlannedTripId` de `/api/driver/assignment`.
+
 ## Comandos útiles
 
 | Carpeta | Comando | Para qué |
@@ -108,11 +134,11 @@ En modo desarrollo, la pantalla de inicio de sesión muestra las cuentas demo de
 ```
 Backend/
   src/
-    config/       configuración (base de datos, sesión, preferencias, red)
+    config/       configuración (base de datos, sesión, preferencias, red, operación)
     controllers/  reciben la petición y arman la respuesta
     middlewares/  autenticación, roles, validación, subida de fotos
-    models/       modelos de Sequelize (usuarios, red, viajes)
-    routes/       rutas de la API (/api/auth, /api/users, /api/lines, /api/stops, /api/vehicles)
+    models/       modelos de Sequelize (usuarios, red, viajes, turnos)
+    routes/       rutas de la API (/api/auth, /api/users, /api/lines, /api/stops, /api/vehicles, /api/trips, /api/driver)
     services/     reglas de negocio
     seeders/      datos iniciales
 Frontend/

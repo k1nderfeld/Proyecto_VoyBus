@@ -7,12 +7,15 @@ const syncDatabase = require("../utils/syncDatabase")
 require("../models")
 const seedNetwork = require("./network.seed")
 const seedHistory = require("./history.seed")
+const seedOperation = require("./operation.seed")
 
 const run = async () => {
     await db.authenticate()
     await syncDatabase(db)
     await seedNetwork()
     await seedHistory()
+    // Después del historial: asocia el viaje en curso del conductor demo a su turno.
+    await seedOperation()
     await db.close()
 }
 

@@ -17,17 +17,32 @@ const vehicles = [
     { code: "BUS010", plate: "KLMN90" }
 ]
 
+// Conductores de la flota, sin botón en el login. Usan la misma contraseña de las cuentas demo.
+// Un conductor no puede tener dos viajes en curso (VEH-01), por eso cada viaje activo tiene el suyo.
+const fleetDrivers = [
+    { email: "conductor01@voybus.cl", name: "Carlos Rojas" },
+    { email: "conductor03@voybus.cl", name: "Marcela Soto" },
+    { email: "conductor04@voybus.cl", name: "Jorge Muñoz" },
+    { email: "conductor05@voybus.cl", name: "Patricia Díaz" },
+    { email: "conductor06@voybus.cl", name: "Luis Contreras" },
+    { email: "conductor07@voybus.cl", name: "Andrea Silva" },
+    { email: "conductor08@voybus.cl", name: "Ricardo Morales" },
+    { email: "conductor09@voybus.cl", name: "Camila Torres" },
+    { email: "conductor10@voybus.cl", name: "Héctor Fuentes" }
+]
+
+// "driver" es el correo del conductor. El conductor demo maneja BUS002, el viaje en que va el pasajero demo.
 const activeTrips = [
-    { line: "101", direction: "outbound", vehicle: "BUS001", stop: "PA004", minutesAgo: 2 },
-    { line: "102", direction: "outbound", vehicle: "BUS002", stop: "PA009", minutesAgo: 1 },
-    { line: "101", direction: "outbound", vehicle: "BUS003", stop: "PA006", minutesAgo: 3 },
-    { line: "101", direction: "inbound", vehicle: "BUS004", stop: "PA007", minutesAgo: 4 },
-    { line: "101", direction: "inbound", vehicle: "BUS005", stop: "PA002", minutesAgo: 6 },
-    { line: "102", direction: "outbound", vehicle: "BUS006", stop: "PA008", minutesAgo: 2 },
-    { line: "102", direction: "inbound", vehicle: "BUS007", stop: "PA010", minutesAgo: 5 },
-    { line: "102", direction: "outbound", vehicle: "BUS008", stop: "PA003", minutesAgo: 1 },
-    { line: "101", direction: "inbound", vehicle: "BUS009", stop: "PA005", minutesAgo: 3 },
-    { line: "102", direction: "inbound", vehicle: "BUS010", stop: "PA001", minutesAgo: 4 }
+    { line: "101", direction: "outbound", vehicle: "BUS001", stop: "PA004", minutesAgo: 2, driver: "conductor01@voybus.cl" },
+    { line: "102", direction: "outbound", vehicle: "BUS002", stop: "PA009", minutesAgo: 1, driver: "conductor@voybus.cl" },
+    { line: "101", direction: "outbound", vehicle: "BUS003", stop: "PA006", minutesAgo: 3, driver: "conductor03@voybus.cl" },
+    { line: "101", direction: "inbound", vehicle: "BUS004", stop: "PA007", minutesAgo: 4, driver: "conductor04@voybus.cl" },
+    { line: "101", direction: "inbound", vehicle: "BUS005", stop: "PA002", minutesAgo: 6, driver: "conductor05@voybus.cl" },
+    { line: "102", direction: "outbound", vehicle: "BUS006", stop: "PA008", minutesAgo: 2, driver: "conductor06@voybus.cl" },
+    { line: "102", direction: "inbound", vehicle: "BUS007", stop: "PA010", minutesAgo: 5, driver: "conductor07@voybus.cl" },
+    { line: "102", direction: "outbound", vehicle: "BUS008", stop: "PA003", minutesAgo: 1, driver: "conductor08@voybus.cl" },
+    { line: "101", direction: "inbound", vehicle: "BUS009", stop: "PA005", minutesAgo: 3, driver: "conductor09@voybus.cl" },
+    { line: "102", direction: "inbound", vehicle: "BUS010", stop: "PA001", minutesAgo: 4, driver: "conductor10@voybus.cl" }
 ]
 
 // Viajes pasados del pasajero demo. "requests" se aplican en orden (la última es la vigente del registro).
@@ -65,6 +80,16 @@ const seedUsers = async () => {
             defaults: { name, email, role, password: passwordHash, acceptedTermsAt: new Date() }
         })
         users[key] = user
+    }
+
+    users.fleetDrivers = []
+
+    for (const { email, name } of fleetDrivers) {
+        const [user] = await User.findOrCreate({
+            where: { email },
+            defaults: { name, email, role: "driver", password: passwordHash, acceptedTermsAt: new Date() }
+        })
+        users.fleetDrivers.push(user)
     }
 
     return users
@@ -153,8 +178,9 @@ const seedPassengerTrips = async ({ passenger, driver }, routesByKey, vehiclesBy
     })
 }
 
-const seedActiveTrips = async ({ driver }, routesByKey, vehiclesByCode) => {
+const seedActiveTrips = async ({ driver, fleetDrivers: fleet }, routesByKey, vehiclesByCode) => {
     const stopsByCode = Object.fromEntries((await Stop.findAll()).map((stop) => [stop.code, stop]))
+    const driversByEmail = Object.fromEntries([driver, ...fleet].map((user) => [user.email, user]))
 
     for (const definition of activeTrips) {
         const stop = stopsByCode[definition.stop]
@@ -163,7 +189,7 @@ const seedActiveTrips = async ({ driver }, routesByKey, vehiclesByCode) => {
         const values = {
             routeId: routesByKey[`${definition.line}-${definition.direction}`].id,
             vehicleId,
-            driverId: driver.id,
+            driverId: driversByEmail[definition.driver].id,
             status: "in_progress",
             startedAt: addMinutes(lastPositionAt, -30),
             lastLatitude: stop.latitude,
@@ -176,11 +202,15 @@ const seedActiveTrips = async ({ driver }, routesByKey, vehiclesByCode) => {
             defaults: values
         })
 
+        // Al repetir el seed se reubica el vehículo en su paradero inicial. También se corrige el conductor
+        // de las bases cargadas antes, cuando los diez viajes eran del conductor demo.
         if (!created) {
             await trip.update({
+                driverId: values.driverId,
                 lastLatitude: values.lastLatitude,
                 lastLongitude: values.lastLongitude,
-                lastPositionAt: values.lastPositionAt
+                lastPositionAt: values.lastPositionAt,
+                lastStopPosition: 0
             })
         }
     }
@@ -205,6 +235,7 @@ const seedHistory = async () => {
         `${existingLinks ? "historial demo ya existente" : `${pastTrips.length} viajes de historial creados`}.`
     )
     console.log(`Cuentas demo: ${demoAccounts.map((account) => account.email).join(", ")}.`)
+    console.log(`Conductores de la flota: ${fleetDrivers.map((account) => account.email).join(", ")}.`)
 }
 
 module.exports = seedHistory
