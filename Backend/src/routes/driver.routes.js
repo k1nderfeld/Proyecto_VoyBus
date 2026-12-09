@@ -5,11 +5,13 @@ const {
     getCurrentTrip,
     startTrip,
     recordLocations,
-    finishTrip
+    finishTrip,
+    getStopAlerts
 } = require("../controllers/driver.controller")
 const validateFields = require("../middlewares/validateFields")
 const authenticate = require("../middlewares/authenticate")
 const authorize = require("../middlewares/authorize")
+const { singleQueryParam } = require("../utils/queryRules")
 const { operationConfig } = require("../config/operation")
 
 // Rutas del conductor (módulo Conductor, turnos y vehículos). Solo las usan cuentas con rol "driver".
@@ -91,5 +93,13 @@ router.post("/trips", startTripRules, validateFields, startTrip)
 router.post("/trips/:id/locations", [tripIdRule, ...locationsRules], validateFields, recordLocations)
 
 router.post("/trips/:id/finish", [tripIdRule], validateFields, finishTrip)
+
+/* ----------------------- Recepción de alertas de parada (VEH-02) ----------------------- */
+
+// "after" es el cursor de la consulta anterior. Sin él no se marca ninguna solicitud como nueva.
+const alertsCursorRule = singleQueryParam("after")
+    .isInt({ min: 0 }).withMessage("El cursor de las alertas debe ser un número entero mayor o igual a 0.")
+
+router.get("/trips/current/stop-alerts", [alertsCursorRule], validateFields, getStopAlerts)
 
 module.exports = router
