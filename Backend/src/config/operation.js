@@ -20,7 +20,10 @@ const operationConfig = {
     shiftTripWindowMinutes: readPositiveNumber("SHIFT_TRIP_WINDOW_MINUTES", 60),
 
     // Cantidad máxima de ubicaciones por envío (por ejemplo, las acumuladas durante un corte de conexión).
-    maxLocationsPerRequest: 50
+    maxLocationsPerRequest: 50,
+
+    // Cada cuántos segundos se sugiere a la app consultar las alertas de parada (VEH-02).
+    stopAlertsPollSeconds: readPositiveNumber("STOP_ALERTS_POLL_SECONDS", 4)
 }
 
 const tripStatusLabels = {

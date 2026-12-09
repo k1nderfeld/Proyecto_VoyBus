@@ -119,6 +119,19 @@ Las pantallas del conductor todavía no están en la app; la API se puede probar
 
 **Prueba rápida:** con la cuenta del conductor demo, consulta `/api/driver/trips/current` (viaje de BUS002 en curso, con la solicitud del pasajero demo para La Portada). Envía ubicaciones de los paraderos del recorrido (por ejemplo PA003 `-23.6334, -70.3921` y luego PA010 `-23.5000, -70.4250`): al acercarse a La Portada, la solicitud del pasajero pasa a *Próxima*. Finaliza el viaje e inicia el siguiente con el `id` de `nextPlannedTripId` de `/api/driver/assignment`.
 
+### Alertas de parada (VEH-02)
+
+| Método | Ruta | Para qué |
+|---|---|---|
+| GET | `/api/driver/trips/current/stop-alerts?after=<cursor>` | Paradas solicitadas del viaje en curso y las que llegaron desde la consulta anterior |
+
+- La app consulta esta ruta cada pocos segundos (`pollAfterSeconds`, 4 por defecto) y envía en `after` el `cursor` de la respuesta anterior. Conviene guardar el cursor en el teléfono para no repetir alertas si la app se cierra.
+- `pending` trae los paraderos con solicitudes, ordenados según el recorrido, con la cantidad de solicitudes de cada uno y cuál es el próximo. Los paraderos que el vehículo ya superó no aparecen.
+- `newAlerts` trae solo los paraderos que recibieron solicitudes desde el cursor: son los que deben mostrar el aviso visual y sonoro. Una nueva solicitud para un paradero que ya estaba en la lista aumenta su contador en vez de crear otra alerta.
+- Sin `after` (por ejemplo, al abrir la app) se entrega la lista completa sin marcar nada como nuevo. Al recuperar la conexión, con el último cursor guardado, solo se informan las solicitudes que llegaron durante el corte y que siguen pendientes.
+
+**Prueba rápida:** consulta las alertas del conductor demo sin `after`: aparece La Portada con 1 solicitud (la del pasajero demo). Sin iniciar sesión, vincúlate a BUS002 (`POST /api/trips/links` con `{ "code": "BUS002" }`) y solicita una parada con el `guestToken` recibido. Vuelve a consultar las alertas con el `cursor` anterior: el paradero aparece en `newAlerts`.
+
 ## Comandos útiles
 
 | Carpeta | Comando | Para qué |
