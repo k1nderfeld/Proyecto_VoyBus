@@ -4,6 +4,7 @@ const { TripLink, Trip, Route, Line, Vehicle, StopRequest, RouteStop, Stop } = r
 const HttpError = require("../utils/HttpError")
 const { formatLine, formatRoute, formatStopSummary } = require("../utils/networkFormat")
 const { visibleLineWhere } = require("../utils/networkQueries")
+const { distanceMeters, getPassedPosition } = require("../utils/tripProgress")
 
 const methodLabels = {
     qr: "Código QR",
@@ -21,20 +22,6 @@ const stopRequestCloseReasonLabels = {
     trip_ended: "El viaje del vehículo finalizó",
     cancelled: "Cancelaste la solicitud",
     unlinked: "Te desvinculaste antes de llegar al paradero"
-}
-
-const squaredDistance = (latitudeA, longitudeA, latitudeB, longitudeB) => {
-    const longitudeScale = Math.cos(((latitudeA + latitudeB) / 2) * Math.PI / 180)
-    return (latitudeA - latitudeB) ** 2 + ((longitudeA - longitudeB) * longitudeScale) ** 2
-}
-
-const distanceMeters = (latitudeA, longitudeA, latitudeB, longitudeB) => {
-    const toRadians = (value) => value * Math.PI / 180
-    const latitudeDelta = toRadians(latitudeB - latitudeA)
-    const longitudeDelta = toRadians(longitudeB - longitudeA)
-    const a = Math.sin(latitudeDelta / 2) ** 2 +
-        Math.cos(toRadians(latitudeA)) * Math.cos(toRadians(latitudeB)) * Math.sin(longitudeDelta / 2) ** 2
-    return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
 const trackingNotice = "El seguimiento usa la última ubicación conocida del vehículo. VoyBus no puede confirmar que se haya detenido en el paradero ni que hayas descendido."
@@ -359,32 +346,9 @@ class TripsService {
         return request
     }
 
+    // El cálculo está en utils/tripProgress.js, compartido con la gestión del viaje del conductor (VEH-01).
     passedPosition(trip, routeStops) {
-        if (trip.lastLatitude == null || trip.lastLongitude == null || !routeStops.length) return 0
-
-        let nearest = routeStops[0]
-        let nearestDistance = squaredDistance(
-            trip.lastLatitude,
-            trip.lastLongitude,
-            nearest.stop.latitude,
-            nearest.stop.longitude
-        )
-
-        for (const routeStop of routeStops.slice(1)) {
-            const currentDistance = squaredDistance(
-                trip.lastLatitude,
-                trip.lastLongitude,
-                routeStop.stop.latitude,
-                routeStop.stop.longitude
-            )
-
-            if (currentDistance < nearestDistance) {
-                nearest = routeStop
-                nearestDistance = currentDistance
-            }
-        }
-
-        return nearest.position - 1
+        return getPassedPosition(trip, routeStops)
     }
 
     async findActiveTrip(code) {

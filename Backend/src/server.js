@@ -18,7 +18,8 @@ class Server {
             lines: "/api/lines",
             stops: "/api/stops",
             vehicles: "/api/vehicles",
-            trips: "/api/trips"
+            trips: "/api/trips",
+            driver: "/api/driver"
         }
 
         this.middlewares()
@@ -39,6 +40,7 @@ class Server {
         this.app.use(this.paths.stops, require("./routes/stops.routes"))
         this.app.use(this.paths.vehicles, require("./routes/vehicles.routes"))
         this.app.use(this.paths.trips, require("./routes/trips.routes"))
+        this.app.use(this.paths.driver, require("./routes/driver.routes"))
     }
 
     async connectDatabase() {
