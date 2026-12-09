@@ -16,5 +16,8 @@ module.exports = {
     ShiftTrip: require("./shiftTrip"),
     Trip: require("./trip"),
     TripLink: require("./tripLink"),
-    StopRequest: require("./stopRequest")
+    StopRequest: require("./stopRequest"),
+    Incident: require("./incident"),
+    VehicleStatusLog: require("./vehicleStatusLog"),
+    OperationSetting: require("./operationSetting")
 }

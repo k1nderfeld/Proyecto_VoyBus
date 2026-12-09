@@ -3,8 +3,10 @@ const db = require("../config/database")
 const { Shift, ShiftTrip, Trip, Route, Line, Vehicle, TripLink, StopRequest } = require("../models")
 const HttpError = require("../utils/HttpError")
 const tripsService = require("./trips.services")
+const operationSettingsService = require("./operationSettings.services")
 const { formatLine, formatRoute, formatStopSummary } = require("../utils/networkFormat")
 const { getPassedPosition, positionFromLocation } = require("../utils/tripProgress")
+const { buildShiftCompliance } = require("../utils/shiftCompliance")
 const {
     operationConfig,
     tripStatusLabels,
@@ -44,11 +46,15 @@ const isInaccurate = (accuracy) =>
     accuracy != null && accuracy > operationConfig.maxLocationAccuracyMeters
 
 class DriverTripsService {
-    // Turno vigente: el del viaje en curso o, si no hay uno, el próximo turno que aún no termina.
+    // Turno vigente: el del viaje en curso, el turno ya iniciado o, si no hay, el próximo que aún no termina.
     async getAssignment(driverId) {
         const shift = await this.findCurrentShift(driverId)
 
-        return shift ? this.formatShift(shift) : null
+        if (!shift) return null
+
+        const toleranceMinutes = await operationSettingsService.getDelayToleranceMinutes()
+
+        return this.formatShift(shift, toleranceMinutes)
     }
 
     async getCurrentTrip(driverId) {
@@ -83,6 +89,13 @@ class DriverTripsService {
 
         if (shift.status === "finished") {
             throw new HttpError(409, "El turno de este viaje ya finalizó.")
+        }
+
+        // VEH-03: al iniciar el turno se registra el estado en que se recibe el vehículo.
+        if (shift.status !== "in_progress") {
+            throw new HttpError(409, "Debes iniciar el turno antes de comenzar sus viajes.", {
+                shiftId: shift.id
+            })
         }
 
         if (plannedTrip.trip) {
@@ -301,6 +314,15 @@ class DriverTripsService {
         let shiftId = currentTrip?.shiftTrip?.shiftId ?? null
 
         if (!shiftId) {
+            const startedShift = await Shift.findOne({
+                where: { driverId, status: "in_progress" },
+                order: [["actualStartAt", "DESC"], ["id", "DESC"]]
+            })
+
+            shiftId = startedShift?.id ?? null
+        }
+
+        if (!shiftId) {
             const shift = await Shift.findOne({
                 where: {
                     driverId,
@@ -313,9 +335,13 @@ class DriverTripsService {
             shiftId = shift?.id ?? null
         }
 
-        if (!shiftId) return null
+        return shiftId ? this.loadShift({ id: shiftId }) : null
+    }
 
-        return Shift.findByPk(shiftId, {
+    // Turno con su vehículo y sus viajes planificados (cada uno con su recorrido y su viaje real).
+    async loadShift(where) {
+        return Shift.findOne({
+            where,
             include: [
                 vehicleInclude,
                 {
@@ -367,9 +393,13 @@ class DriverTripsService {
         }
     }
 
-    formatShift(shift) {
+    // Incluye el cumplimiento del turno (VEH-03): por eso recibe el margen de tolerancia vigente.
+    formatShift(shift, toleranceMinutes) {
         const window = this.tripWindow(shift)
-        const plannedTrips = shift.plannedTrips.map((plannedTrip) => this.formatPlannedTrip(plannedTrip))
+        const compliance = buildShiftCompliance(shift, shift.plannedTrips, toleranceMinutes)
+        const plannedTrips = shift.plannedTrips.map((plannedTrip) =>
+            this.formatPlannedTrip(plannedTrip, compliance.trips.get(plannedTrip.id))
+        )
 
         return {
             id: shift.id,
@@ -377,15 +407,35 @@ class DriverTripsService {
             statusLabel: shiftStatusLabels[shift.status] ?? shift.status,
             plannedStartAt: shift.plannedStartAt,
             plannedEndAt: shift.plannedEndAt,
+            actualStartAt: shift.actualStartAt ?? null,
+            actualEndAt: shift.actualEndAt ?? null,
             tripsAvailableFrom: window.from,
             tripsAvailableUntil: window.until,
             vehicle: this.formatVehicle(shift.vehicle),
+            vehicleReception: this.formatVehicleReport(shift.startVehicleStatus, shift.startVehicleNotes),
+            vehicleDelivery: this.formatVehicleReport(shift.endVehicleStatus, shift.endVehicleNotes),
+            compliance: {
+                toleranceMinutes: compliance.toleranceMinutes,
+                start: compliance.start,
+                end: compliance.end,
+                ...compliance.summary
+            },
             plannedTrips,
             nextPlannedTripId: plannedTrips.find((plannedTrip) => plannedTrip.status === "pending")?.id ?? null
         }
     }
 
-    formatPlannedTrip(plannedTrip) {
+    formatVehicleReport(status, notes) {
+        if (!status) return null
+
+        return {
+            status,
+            statusLabel: vehicleStatusLabels[status] ?? status,
+            notes: notes ?? null
+        }
+    }
+
+    formatPlannedTrip(plannedTrip, compliance = null) {
         const { trip } = plannedTrip
         let status = "pending"
 
@@ -394,6 +444,7 @@ class DriverTripsService {
         return {
             id: plannedTrip.id,
             position: plannedTrip.position,
+            compliance,
             plannedStartAt: plannedTrip.plannedStartAt,
             plannedEndAt: plannedTrip.plannedEndAt,
             status,
