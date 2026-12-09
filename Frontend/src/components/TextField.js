@@ -25,6 +25,7 @@ export const TextField = forwardRef(function TextField(
             <View
                 style={[
                     styles.inputRow,
+                    inputProps.multiline && styles.multilineRow,
                     {
                         borderColor,
                         borderRadius: radius.md,
@@ -48,7 +49,11 @@ export const TextField = forwardRef(function TextField(
                         setFocused(false)
                         inputProps.onBlur?.(event)
                     }}
-                    style={[styles.input, { color: colors.text, fontFamily: fonts.regular }]}
+                    style={[
+                        styles.input,
+                        inputProps.multiline && styles.multilineInput,
+                        { color: colors.text, fontFamily: fonts.regular }
+                    ]}
                 />
                 {secure && (
                     <Pressable
@@ -90,5 +95,13 @@ const styles = StyleSheet.create({
         flex: 1,
         fontSize: 15,
         paddingVertical: 12
+    },
+    // Texto de varias líneas (por ejemplo observaciones o justificaciones): el texto parte arriba.
+    multilineRow: {
+        alignItems: "flex-start"
+    },
+    multilineInput: {
+        minHeight: 96,
+        textAlignVertical: "top"
     }
 })

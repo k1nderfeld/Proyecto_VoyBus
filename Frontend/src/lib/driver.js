@@ -31,3 +31,49 @@ export const tripStartErrorMessage = (error) => {
 
     return error?.message || "No se pudo iniciar el viaje. Inténtalo nuevamente."
 }
+
+/* ------------------- Cumplimiento de turnos y estado del vehículo (VEH-03) ------------------- */
+
+// Estados del vehículo que puede informar el conductor. "En mantenimiento" solo lo asigna el administrador.
+export const DRIVER_VEHICLE_STATUSES = [
+    { value: "operational", label: "Operativo", description: "Sin problemas para circular." },
+    {
+        value: "operational_with_notes",
+        label: "Operativo con observaciones",
+        description: "Puede circular, pero tiene un problema que conviene revisar."
+    },
+    { value: "out_of_service", label: "Fuera de servicio", description: "No puede iniciar viajes nuevos." }
+]
+
+// Salvo "operativo", hay que describir el problema (misma regla que el backend).
+export const vehicleStatusNeedsNotes = (status) => Boolean(status) && status !== "operational"
+
+export const NOTES_MAX_LENGTH = 500
+
+// Largo mínimo de una justificación o de la descripción de una incidencia (misma regla que el backend).
+export const TEXT_MIN_LENGTH = 5
+
+// Tono de cada resultado del cumplimiento: inicio, término o viaje del turno.
+export const complianceTone = (status) =>
+    ({
+        on_time: "success",
+        late: "warning",
+        early: "warning",
+        overdue: "warning",
+        missed: "danger",
+        not_performed: "danger",
+        pending: "neutral"
+    }[status] ?? "neutral")
+
+// "12 min después" o "8 min antes" de la hora planificada. Sin diferencia, "a la hora planificada".
+export const formatDifference = (minutes) => {
+    if (minutes == null) return null
+    if (minutes === 0) return "A la hora planificada"
+
+    const amount = Math.abs(minutes)
+    const unit = amount >= 60 ? `${Math.floor(amount / 60)} h ${amount % 60} min` : `${amount} min`
+
+    return `${unit} ${minutes > 0 ? "después" : "antes"} de lo planificado`
+}
+
+export const incidentStatusTone = (status) => (status === "resolved" ? "success" : "warning")
