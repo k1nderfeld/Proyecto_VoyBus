@@ -192,7 +192,8 @@ class DriverTripsService {
             .sort((a, b) => a.recordedAt - b.recordedAt || a.index - b.index)
 
         let lastRecordedAt = trip.lastPositionAt ? new Date(trip.lastPositionAt) : null
-        let stopPosition = trip.lastStopPosition
+        // Se parte del avance ya conocido (guardado o calculado con la última ubicación), para que no retroceda.
+        let stopPosition = getPassedPosition(trip, routeStops)
         let latest = null
         const ignored = []
 
