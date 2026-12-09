@@ -43,6 +43,60 @@ Shift.init({
         validate: {
             isIn: [Shift.STATUSES]
         }
+    },
+
+    // Horas reales de inicio y término (VEH-03). Se comparan con las planificadas para identificar
+    // atrasos y términos anticipados; nunca se modifican después de registrarse.
+    actualStartAt: {
+        type: DataTypes.DATE,
+        allowNull: true
+    },
+
+    actualEndAt: {
+        type: DataTypes.DATE,
+        allowNull: true
+    },
+
+    // Estado en que el conductor recibe el vehículo al iniciar el turno y en que lo entrega al terminarlo.
+    startVehicleStatus: {
+        type: DataTypes.STRING(30),
+        allowNull: true
+    },
+
+    startVehicleNotes: {
+        type: DataTypes.STRING(500),
+        allowNull: true
+    },
+
+    endVehicleStatus: {
+        type: DataTypes.STRING(30),
+        allowNull: true
+    },
+
+    endVehicleNotes: {
+        type: DataTypes.STRING(500),
+        allowNull: true
+    },
+
+    // Justificaciones del conductor ante un inicio con atraso o un término anticipado.
+    startJustification: {
+        type: DataTypes.STRING(500),
+        allowNull: true
+    },
+
+    startJustifiedAt: {
+        type: DataTypes.DATE,
+        allowNull: true
+    },
+
+    endJustification: {
+        type: DataTypes.STRING(500),
+        allowNull: true
+    },
+
+    endJustifiedAt: {
+        type: DataTypes.DATE,
+        allowNull: true
     }
 }, {
     sequelize: db,

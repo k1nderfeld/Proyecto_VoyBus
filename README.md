@@ -62,7 +62,8 @@ npx expo start -c
 - 4 líneas: 101, 102, 103 (suspendida) y 104 (desactivada, no aparece en la app).
 - 11 paraderos: PA001 a PA010, más PA011 (desactivado).
 - 6 recorridos (ida y regreso de cada línea) con sus horarios, 10 vehículos y 10 viajes activos con posición, cada uno con su propio conductor.
-- Dos turnos para el conductor demo con el vehículo BUS002: uno vigente (comienza unos 45 minutos antes de ejecutar el seed, con cuatro viajes de la línea 102, el primero ya en curso) y otro para el día siguiente a las 07:00.
+- Tres turnos para el conductor demo con el vehículo BUS002: uno de ayer ya finalizado (inicio atrasado, término anticipado, un viaje no realizado y una incidencia), uno vigente y ya iniciado (comienza unos 45 minutos antes de ejecutar el seed, con cuatro viajes de la línea 102, el primero en curso) y otro para el día siguiente a las 07:00.
+- Margen de tolerancia para atrasos: 5 minutos.
 - Cuentas demo:
 
 | Cuenta | Correo | Contraseña | Rol |
@@ -110,7 +111,7 @@ Las pantallas del conductor todavía no están en la app; la API se puede probar
 | POST | `/api/driver/trips/:id/locations` | Envía la ubicación: `{ locations: [{ latitude, longitude, accuracy?, recordedAt? }] }` |
 | POST | `/api/driver/trips/:id/finish` | Finaliza el viaje y deja de aceptar ubicaciones |
 
-- Un conductor no puede tener dos viajes en curso, ni iniciar viajes con un vehículo fuera de servicio, de una línea suspendida o desactivada, o fuera del horario del turno (desde una hora antes de su inicio hasta una hora después de su término).
+- Los viajes solo se inician con el turno ya iniciado (VEH-03). Un conductor no puede tener dos viajes en curso, ni iniciar viajes con un vehículo fuera de servicio o en mantenimiento, de una línea suspendida o desactivada, o fuera del horario del turno (desde una hora antes de su inicio hasta una hora después de su término).
 - Iniciar un viaje exige la ubicación del teléfono. Las ubicaciones con un margen de error mayor a 100 m, anteriores a la última registrada o enviadas con menos de 2 segundos de diferencia se descartan e informan en `ignored`.
 - Tras un corte de conexión, la app puede enviar en un solo pedido las ubicaciones acumuladas (hasta 50), cada una con su `recordedAt`.
 - Si no llegan ubicaciones durante 30 segundos, la respuesta marca la última como atrasada (`location.isStale`), conservando su hora.
@@ -131,6 +132,26 @@ Las pantallas del conductor todavía no están en la app; la API se puede probar
 - Sin `after` (por ejemplo, al abrir la app) se entrega la lista completa sin marcar nada como nuevo. Al recuperar la conexión, con el último cursor guardado, solo se informan las solicitudes que llegaron durante el corte y que siguen pendientes.
 
 **Prueba rápida:** consulta las alertas del conductor demo sin `after`: aparece La Portada con 1 solicitud (la del pasajero demo). Sin iniciar sesión, vincúlate a BUS002 (`POST /api/trips/links` con `{ "code": "BUS002" }`) y solicita una parada con el `guestToken` recibido. Vuelve a consultar las alertas con el `cursor` anterior: el paradero aparece en `newAlerts`.
+
+### Turnos, estado del vehículo e incidencias (VEH-03)
+
+| Método | Ruta | Para qué |
+|---|---|---|
+| GET | `/api/driver/shifts?scope=upcoming\|past` | Turnos próximos (incluido el que está en curso) o anteriores, con su cumplimiento |
+| GET | `/api/driver/shifts/:id` | Detalle: viajes planificados y reales, cumplimiento, incidencias y bitácora del vehículo |
+| POST | `/api/driver/shifts/:id/start` | Inicia el turno: `{ vehicleStatus, notes? }`, estado en que recibe el vehículo |
+| POST | `/api/driver/shifts/:id/finish` | Termina el turno: `{ vehicleStatus, notes? }`, estado en que entrega el vehículo |
+| POST | `/api/driver/shifts/:id/justification` | Justifica un inicio con atraso o un término anticipado: `{ type: "start" \| "end", text }` |
+| POST | `/api/driver/incidents` | Registra una incidencia durante el turno: `{ category: "vehicle" \| "route", description, vehicleStatus? }` |
+| GET | `/api/driver/incidents` | Incidencias informadas por el conductor |
+
+- `vehicleStatus` puede ser `operational`, `operational_with_notes` u `out_of_service`. Salvo `operational`, hay que describir el problema en `notes`. El estado *en mantenimiento* solo lo asigna el administrador, y con él no se puede iniciar el turno.
+- Cada informe del estado del vehículo (al iniciar o terminar el turno, o junto con una incidencia) actualiza el vehículo y queda en su bitácora con la fecha, el conductor y las observaciones. Un vehículo fuera de servicio no puede iniciar viajes.
+- El cumplimiento compara los horarios planificados con los reales usando el margen de tolerancia (5 minutos): inicio a tiempo, con atraso o no iniciado; término a tiempo, anticipado o posterior; y para cada viaje, si comenzó a tiempo, con atraso o no se realizó.
+- Las justificaciones se guardan aparte: las horas planificadas y reales nunca se modifican. Terminar un viaje no termina el turno, y el turno no se puede terminar con un viaje en curso.
+- Las incidencias quedan abiertas para que el administrador las revise.
+
+**Prueba rápida:** consulta `/api/driver/shifts?scope=past`: el turno de ayer muestra un inicio con 12 minutos de atraso y un término anticipado. Justifícalos con `POST /api/driver/shifts/:id/justification`. En el turno vigente, registra una incidencia del vehículo con `vehicleStatus: "out_of_service"`, finaliza el viaje en curso e intenta iniciar el siguiente: no se puede, porque el vehículo está fuera de servicio. Termina el turno informando el estado en que entregas el vehículo.
 
 ## Comandos útiles
 
