@@ -14,6 +14,8 @@ export default function TabsLayout() {
 
     // Favoritos es solo para pasajeros: se oculta a conductores y administradores.
     const hideFavorites = Boolean(user) && user.role !== "passenger"
+    // Turno es solo para conductores (VEH-01).
+    const showShift = user?.role === "driver"
 
     return (
         <Tabs
@@ -27,6 +29,10 @@ export default function TabsLayout() {
             }}
         >
             <Tabs.Screen name="index" options={{ title: "Inicio", tabBarIcon: tabIcon("home") }} />
+            <Tabs.Screen
+                name="turno"
+                options={{ title: "Turno", tabBarIcon: tabIcon("briefcase"), href: showShift ? undefined : null }}
+            />
             <Tabs.Screen name="lineas" options={{ title: "Líneas", tabBarIcon: tabIcon("bus") }} />
             <Tabs.Screen name="paraderos" options={{ title: "Paraderos", tabBarIcon: tabIcon("location") }} />
             <Tabs.Screen name="vehiculos" options={{ title: "Vehículos", tabBarIcon: tabIcon("navigate") }} />

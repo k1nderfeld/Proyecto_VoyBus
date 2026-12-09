@@ -14,6 +14,8 @@ const EDGE_PADDING = { top: 60, right: 50, bottom: 60, left: 50 }
 // markers: [{ id, latitude, longitude, title, description, color }]
 // path: [{ latitude, longitude }] para dibujar un recorrido.
 // fitToPoints: encuadra los marcadores y el recorrido al cargar.
+// fitKey: si se indica, solo se vuelve a encuadrar cuando cambia (por ejemplo, un vehículo que se mueve
+// no debe reencuadrar el mapa con cada ubicación).
 // onRegionChange(region): se llama al terminar de mover el mapa (y al inicio).
 // onLocationError(mensaje): si el usuario no da permiso de ubicación (RNF-12).
 export function NetworkMap({
@@ -24,6 +26,7 @@ export function NetworkMap({
     onMarkerPress,
     onRegionChange,
     fitToPoints = false,
+    fitKey,
     showLocateButton = false,
     onLocationError,
     initialRegion = ANTOFAGASTA_REGION,
@@ -35,7 +38,11 @@ export function NetworkMap({
     const [locating, setLocating] = useState(false)
     const [hasLocation, setHasLocation] = useState(false)
 
-    const pointsKey = fitToPoints ? JSON.stringify([...markers, ...path].map((point) => [point.latitude, point.longitude])) : ""
+    const pointsKey = !fitToPoints
+        ? ""
+        : fitKey != null
+            ? String(fitKey)
+            : JSON.stringify([...markers, ...path].map((point) => [point.latitude, point.longitude]))
 
     useEffect(() => {
         if (!ready || !fitToPoints) return

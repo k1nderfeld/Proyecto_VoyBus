@@ -94,12 +94,12 @@ En modo desarrollo, la pantalla de inicio de sesión muestra las cuentas demo de
 7. **Preferencias:** elige el tema *Oscuro*: la app cambia al instante y la elección queda guardada en la cuenta.
 8. **Seguridad:** cambia la contraseña (las demás sesiones de la cuenta se cierran) o activa la verificación en dos pasos y vuelve a iniciar sesión.
 9. **Recuperar contraseña:** sin SMTP configurado no llega el correo. Con SMTP, abre el enlace del correo o pega el enlace o el código en la app.
-10. **Conductor:** con la cuenta del conductor no aparecen Favoritos ni Historial.
+10. **Conductor (VEH-01):** con la cuenta del conductor no aparecen Favoritos ni Historial, y se agrega la pestaña *Turno* con el vehículo, el horario y los viajes del turno vigente. El primer viaje ya está en curso: ábrelo desde *Inicio* o *Turno* para ver el mapa, el próximo paradero y el estado de la ubicación. Al moverte, el avance se actualiza. Finaliza el viaje e inicia el siguiente con *Iniciar viaje*: la app pide el permiso de ubicación y, si se niega, explica que hay que habilitarlo.
 11. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
 
 ## API del conductor
 
-Las pantallas del conductor todavía no están en la app; la API se puede probar con Postman o una herramienta similar. Todas las rutas requieren la sesión de una cuenta de conductor (`Authorization: Bearer <token>`, obtenido con `POST /api/auth/login`).
+En la app, el viaje y la ubicación GPS (VEH-01) se usan desde la pestaña *Turno*. Mientras hay un viaje en curso, la app lee la ubicación del teléfono cada 5 segundos, la envía al backend y mantiene la pantalla encendida. La ubicación se comparte solo con la app abierta: si pasa a segundo plano, el vehículo queda con su última posición, marcada como atrasada. Sin conexión, las ubicaciones se guardan y se envían juntas al recuperarla. El resto de la API se puede probar con Postman o una herramienta similar. Todas las rutas requieren la sesión de una cuenta de conductor (`Authorization: Bearer <token>`, obtenido con `POST /api/auth/login`).
 
 ### Viaje y ubicación GPS (VEH-01)
 
@@ -181,7 +181,7 @@ Frontend/
     app/          pantallas (expo-router: cada archivo es una ruta)
     api/          cliente de la API
     components/   componentes reutilizables
-    context/      sesión, favoritos, tema y avisos
+    context/      sesión, favoritos, tema, avisos y viaje del conductor
     hooks/        carga de datos y listas paginadas
     lib/          formatos, validaciones y utilidades
     theme/        colores (paleta oficial), fuentes y espacios
