@@ -99,6 +99,7 @@ export function AuthProvider({ children }) {
             user,
             ready,
             isPassenger: user?.role === "passenger",
+            isDriver: user?.role === "driver",
             login,
             register,
             verifyAccount,

@@ -42,7 +42,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "VoyBus usa tu ubicación solo para centrar el mapa y mostrarte los paraderos cercanos."
+          "locationWhenInUsePermission": "VoyBus usa tu ubicación para centrar el mapa y mostrarte los paraderos cercanos. Si eres conductor, se comparte solo mientras tienes un viaje en curso."
         }
       ],
       [

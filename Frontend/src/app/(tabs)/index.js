@@ -10,6 +10,7 @@ import { Logo } from "../../components/Logo"
 import { Screen } from "../../components/Screen"
 import { Loader, Notice } from "../../components/States"
 import { useAuth } from "../../context/AuthContext"
+import { useDriverTrip } from "../../context/DriverTripContext"
 import { useFavorites } from "../../context/FavoritesContext"
 import { useTheme } from "../../context/ThemeContext"
 import { useApiData } from "../../hooks/useApiData"
@@ -41,7 +42,7 @@ const shortcuts = [
 
 export default function HomeScreen() {
     const { colors } = useTheme()
-    const { user, isPassenger } = useAuth()
+    const { user, isPassenger, isDriver } = useAuth()
     const favorites = useFavorites()
     const firstName = user?.alias || user?.name?.split(" ")[0]
 
@@ -65,6 +66,8 @@ export default function HomeScreen() {
                 </AppText>
                 <AppText tone="muted">Consulta el transporte público de Antofagasta desde tu teléfono.</AppText>
             </View>
+
+            {isDriver && <DriverShortcut />}
 
             {shortcuts.map((shortcut) => (
                 <Card key={shortcut.href} onPress={() => router.push(shortcut.href)} accessibilityLabel={shortcut.title}>
@@ -143,6 +146,54 @@ export default function HomeScreen() {
                 </Card>
             )}
         </Screen>
+    )
+}
+
+// Acceso del conductor a su turno o a su viaje en curso (VEH-01).
+function DriverShortcut() {
+    const { colors } = useTheme()
+    const { trip } = useDriverTrip()
+
+    const content = trip
+        ? {
+            href: "/conductor/viaje",
+            icon: "navigate",
+            overline: "Viaje en curso",
+            title: `Línea ${trip.line.code} · ${trip.route.directionLabel}`,
+            description: trip.progress?.nextStop
+                ? `Próximo paradero: ${trip.progress.nextStop.name}`
+                : "Llegaste al último paradero del recorrido."
+        }
+        : {
+            href: "/turno",
+            icon: "briefcase",
+            overline: "Conductor",
+            title: "Tu turno",
+            description: "Revisa tu vehículo, el horario y los viajes asignados."
+        }
+
+    return (
+        <Card
+            onPress={() => router.push(content.href)}
+            accessibilityLabel={content.title}
+            style={{ backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }}
+        >
+            <View style={styles.shortcut}>
+                <View style={[styles.shortcutIcon, { backgroundColor: colors.primary }]}>
+                    <Ionicons name={content.icon} size={22} color={colors.onPrimary} />
+                </View>
+                <View style={styles.flex}>
+                    <AppText variant="overline" tone="primary">
+                        {content.overline}
+                    </AppText>
+                    <AppText variant="subtitle">{content.title}</AppText>
+                    <AppText variant="caption" tone="soft">
+                        {content.description}
+                    </AppText>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={colors.primary} />
+            </View>
+        </Card>
     )
 }
 
