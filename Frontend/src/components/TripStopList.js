@@ -7,7 +7,8 @@ import { useTheme } from "../context/ThemeContext"
 // Paraderos del viaje en curso en el orden del recorrido (VEH-01): los superados se ven atenuados
 // y el próximo queda destacado. Usa el mismo riel que RouteStopList.
 // stops: [{ id, position, code, name }]; lastStopPosition: último paradero superado.
-export function TripStopList({ stops, lastStopPosition, color }) {
+// requestCounts (VEH-02): Map de posición a cantidad de paradas solicitadas en ese paradero.
+export function TripStopList({ stops, lastStopPosition, color, requestCounts }) {
     const { colors } = useTheme()
     const nextIndex = stops.findIndex((stop) => stop.position > lastStopPosition)
 
@@ -16,6 +17,8 @@ export function TripStopList({ stops, lastStopPosition, color }) {
             {stops.map((stop, index) => {
                 const passed = stop.position <= lastStopPosition
                 const isNext = index === nextIndex
+                const requests = passed ? 0 : requestCounts?.get(stop.position) ?? 0
+                const requestsLabel = requests === 1 ? "1 solicitud" : `${requests} solicitudes`
                 const railColor = passed ? colors.borderStrong : color
 
                 return (
@@ -23,7 +26,10 @@ export function TripStopList({ stops, lastStopPosition, color }) {
                         key={stop.id}
                         style={styles.row}
                         accessible
-                        accessibilityLabel={`${stop.name}${passed ? ", superado" : isNext ? ", próximo paradero" : ""}`}
+                        accessibilityLabel={
+                            `${stop.name}${passed ? ", superado" : isNext ? ", próximo paradero" : ""}` +
+                            `${requests ? `, ${requestsLabel}` : ""}`
+                        }
                     >
                         <View style={styles.rail}>
                             <View
@@ -68,7 +74,10 @@ export function TripStopList({ stops, lastStopPosition, color }) {
                                 {stop.code}
                             </AppText>
                         </View>
-                        {isNext && <Badge label="Próximo" />}
+                        <View style={styles.badges}>
+                            {requests > 0 && <Badge label={requestsLabel} tone="warning" />}
+                            {isNext && <Badge label="Próximo" />}
+                        </View>
                     </View>
                 )
             })}
@@ -103,5 +112,9 @@ const styles = StyleSheet.create({
     text: {
         flex: 1,
         gap: 1
+    },
+    badges: {
+        alignItems: "flex-end",
+        gap: 4
     }
 })

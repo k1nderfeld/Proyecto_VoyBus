@@ -17,6 +17,7 @@ import { ToastProvider } from "../context/ToastContext"
 import { AuthProvider, useAuth } from "../context/AuthContext"
 import { FavoritesProvider } from "../context/FavoritesContext"
 import { DriverTripProvider } from "../context/DriverTripContext"
+import { StopAlertsProvider } from "../context/StopAlertsContext"
 import { api } from "../api/client"
 
 // La pantalla de inicio se mantiene hasta cargar las fuentes y recuperar la sesión guardada.
@@ -41,7 +42,9 @@ export default function RootLayout() {
                     <AuthProvider>
                         <FavoritesProvider>
                             <DriverTripProvider>
-                                <AppStack />
+                                <StopAlertsProvider>
+                                    <AppStack />
+                                </StopAlertsProvider>
                             </DriverTripProvider>
                         </FavoritesProvider>
                     </AuthProvider>

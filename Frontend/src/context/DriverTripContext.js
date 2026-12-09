@@ -58,6 +58,8 @@ export function DriverTripProvider({ children }) {
     const [sync, setSync] = useState(emptySync)
     const [locationError, setLocationError] = useState(null)
     const [retryKey, setRetryKey] = useState(0)
+    // Viaje iniciado desde este teléfono en la sesión actual (lo usan las alertas de parada, VEH-02).
+    const [startedTripId, setStartedTripId] = useState(null)
 
     const queue = useRef([])
     const sending = useRef(false)
@@ -232,6 +234,7 @@ export function DriverTripProvider({ children }) {
             setSync({ ...emptySync, lastSentAt: new Date().toISOString() })
             setLocationError(null)
             setTripState({ userId, data: response.data, error: null })
+            setStartedTripId(response.data.id)
 
             return response
         },
@@ -265,13 +268,14 @@ export function DriverTripProvider({ children }) {
             loading: Boolean(userId) && !loaded,
             error: loaded ? tripState.error : null,
             sync,
+            startedTripId,
             locationError: tripId ? locationError : null,
             startTrip,
             finishTrip,
             refresh,
             retryLocation
         }),
-        [trip, userId, loaded, tripState.error, sync, tripId, locationError, startTrip, finishTrip, refresh, retryLocation]
+        [trip, userId, loaded, tripState.error, sync, startedTripId, tripId, locationError, startTrip, finishTrip, refresh, retryLocation]
     )
 
     return <DriverTripContext.Provider value={value}>{children}</DriverTripContext.Provider>

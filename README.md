@@ -95,7 +95,8 @@ En modo desarrollo, la pantalla de inicio de sesión muestra las cuentas demo de
 8. **Seguridad:** cambia la contraseña (las demás sesiones de la cuenta se cierran) o activa la verificación en dos pasos y vuelve a iniciar sesión.
 9. **Recuperar contraseña:** sin SMTP configurado no llega el correo. Con SMTP, abre el enlace del correo o pega el enlace o el código en la app.
 10. **Conductor (VEH-01):** con la cuenta del conductor no aparecen Favoritos ni Historial, y se agrega la pestaña *Turno* con el vehículo, el horario y los viajes del turno vigente. El primer viaje ya está en curso: ábrelo desde *Inicio* o *Turno* para ver el mapa, el próximo paradero y el estado de la ubicación. Al moverte, el avance se actualiza. Finaliza el viaje e inicia el siguiente con *Iniciar viaje*: la app pide el permiso de ubicación y, si se niega, explica que hay que habilitarlo.
-11. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
+11. **Alertas de parada (VEH-02):** con el viaje del conductor abierto, la tarjeta *Paradas solicitadas* muestra La Portada con la solicitud del pasajero demo. Desde otro dispositivo o navegador, vincúlate a BUS002 como invitado y solicita una parada: en pocos segundos el teléfono del conductor suena, vibra y muestra un aviso con el paradero, que se oculta solo. Si el conductor está en otra pantalla, recibe un aviso breve. Una nueva solicitud para el mismo paradero aumenta su contador, y los paraderos superados salen de la lista.
+12. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
 
 ## API del conductor
 
@@ -126,7 +127,7 @@ En la app, el viaje y la ubicación GPS (VEH-01) se usan desde la pestaña *Turn
 |---|---|---|
 | GET | `/api/driver/trips/current/stop-alerts?after=<cursor>` | Paradas solicitadas del viaje en curso y las que llegaron desde la consulta anterior |
 
-- La app consulta esta ruta cada pocos segundos (`pollAfterSeconds`, 4 por defecto) y envía en `after` el `cursor` de la respuesta anterior. Conviene guardar el cursor en el teléfono para no repetir alertas si la app se cierra.
+- La app consulta esta ruta cada pocos segundos (`pollAfterSeconds`, 4 por defecto) y envía en `after` el `cursor` de la respuesta anterior. El cursor queda guardado en el teléfono, así que al reabrir la app no se repiten alertas ya avisadas. La consulta se hace con la app abierta; al volver a ella se consulta de inmediato.
 - `pending` trae los paraderos con solicitudes, ordenados según el recorrido, con la cantidad de solicitudes de cada uno y cuál es el próximo. Los paraderos que el vehículo ya superó no aparecen.
 - `newAlerts` trae solo los paraderos que recibieron solicitudes desde el cursor: son los que deben mostrar el aviso visual y sonoro. Una nueva solicitud para un paradero que ya estaba en la lista aumenta su contador en vez de crear otra alerta.
 - Sin `after` (por ejemplo, al abrir la app) se entrega la lista completa sin marcar nada como nuevo. Al recuperar la conexión, con el último cursor guardado, solo se informan las solicitudes que llegaron durante el corte y que siguen pendientes.
@@ -162,6 +163,7 @@ En la app, el viaje y la ubicación GPS (VEH-01) se usan desde la pestaña *Turn
 | `Frontend` | `npx expo start` | Iniciar la app (Expo Go) |
 | `Frontend` | `npm run lint` | Revisar el código con ESLint |
 | `Frontend` | `npm run icons` | Generar los íconos PNG desde `assets/logo.svg` |
+| `Frontend` | `npm run sound` | Generar el tono de alerta de parada (`assets/sounds/alerta-parada.wav`) |
 
 ## Estructura
 
@@ -176,12 +178,12 @@ Backend/
     services/     reglas de negocio
     seeders/      datos iniciales
 Frontend/
-  assets/         logo (logo.svg) e íconos generados
+  assets/         logo (logo.svg), íconos generados y tono de alerta
   src/
     app/          pantallas (expo-router: cada archivo es una ruta)
     api/          cliente de la API
     components/   componentes reutilizables
-    context/      sesión, favoritos, tema, avisos y viaje del conductor
+    context/      sesión, favoritos, tema, avisos, viaje del conductor y alertas de parada
     hooks/        carga de datos y listas paginadas
     lib/          formatos, validaciones y utilidades
     theme/        colores (paleta oficial), fuentes y espacios
