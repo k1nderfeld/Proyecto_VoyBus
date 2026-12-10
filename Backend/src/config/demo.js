@@ -5,7 +5,8 @@ const DEFAULT_PASSWORD = "Demo123!"
 
 const demoAccounts = [
     { key: "passenger", label: "Pasajero", name: "Pasajero Demo", email: "pasajero@voybus.cl", role: "passenger" },
-    { key: "driver", label: "Conductor", name: "Conductor Demo", email: "conductor@voybus.cl", role: "driver" }
+    { key: "driver", label: "Conductor", name: "Conductor Demo", email: "conductor@voybus.cl", role: "driver" },
+    { key: "admin", label: "Administrador", name: "Administrador Demo", email: "administrador@voybus.cl", role: "admin" }
 ]
 
 // Se lee al usarla (y no al cargar el archivo) para respetar el .env aunque se cargue después.
