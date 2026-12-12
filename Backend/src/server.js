@@ -43,6 +43,7 @@ class Server {
         this.app.use(this.paths.trips, require("./routes/trips.routes"))
         this.app.use(this.paths.driver, require("./routes/driver.routes"))
         this.app.use(this.paths.admin, require("./routes/adminFleet.routes"))
+        this.app.use(this.paths.admin, require("./routes/adminShifts.routes"))
     }
 
     async connectDatabase() {
