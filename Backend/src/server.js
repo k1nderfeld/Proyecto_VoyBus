@@ -21,7 +21,8 @@ class Server {
             trips: "/api/trips",
             driver: "/api/driver",
             admin: "/api/admin",
-            notifications: "/api/notifications"
+            notifications: "/api/notifications",
+            driverNotifications: "/api/driver/notifications"
         }
 
         this.middlewares()
@@ -42,6 +43,7 @@ class Server {
         this.app.use(this.paths.stops, require("./routes/stops.routes"))
         this.app.use(this.paths.vehicles, require("./routes/vehicles.routes"))
         this.app.use(this.paths.trips, require("./routes/trips.routes"))
+        this.app.use(this.paths.driverNotifications, require("./routes/driverNotifications.routes"))
         this.app.use(this.paths.driver, require("./routes/driver.routes"))
         this.app.use(this.paths.admin, require("./routes/adminFleet.routes"))
         this.app.use(this.paths.admin, require("./routes/adminShifts.routes"))

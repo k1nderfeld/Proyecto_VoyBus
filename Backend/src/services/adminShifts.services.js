@@ -7,6 +7,7 @@ const shiftsService = require("./shifts.services")
 const incidentsService = require("./incidents.services")
 const operationSettingsService = require("./operationSettings.services")
 const vehicleStatusService = require("./vehicleStatus.services")
+const driverNotificationsService = require("./driverNotifications.services")
 const { paginationOffset, buildPagination } = require("../utils/pagination")
 const { vehicleStatusLabels, vehicleStatusesForTrips } = require("../config/operation")
 
@@ -117,6 +118,8 @@ class AdminShiftsService {
             return created
         })
 
+        await driverNotificationsService.notifyShiftAssigned(shift.id)
+
         return this.getShift(shift.id)
     }
 
@@ -131,6 +134,8 @@ class AdminShiftsService {
         }
 
         this.assertEditable(shift)
+
+        const before = await driverNotificationsService.snapshotShift(shift.id)
 
         const driverId = changes.driverId ?? shift.driverId
         const vehicleId = changes.vehicleId ?? shift.vehicleId
@@ -174,6 +179,8 @@ class AdminShiftsService {
             }
         })
 
+        await driverNotificationsService.notifyShiftUpdated(before)
+
         return this.getShift(shift.id)
     }
 
@@ -188,10 +195,14 @@ class AdminShiftsService {
 
         this.assertEditable(shift)
 
+        const before = await driverNotificationsService.snapshotShift(shift.id)
+
         await db.transaction(async (transaction) => {
             await ShiftTrip.destroy({ where: { shiftId: shift.id }, transaction })
             await shift.destroy({ transaction })
         })
+
+        await driverNotificationsService.notifyShiftRemoved(before)
 
         return { id: shift.id }
     }
