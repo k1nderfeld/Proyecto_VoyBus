@@ -106,6 +106,10 @@ class ShiftsService {
             })
         }
 
+        if (!shift.vehicle.enabled) {
+            throw new HttpError(409, `El vehículo ${shift.vehicle.code} está deshabilitado. Comunícate con el administrador.`)
+        }
+
         // El estado "en mantenimiento" lo asigna el administrador: el conductor no puede reemplazarlo.
         if (shift.vehicle.status === "maintenance") {
             throw new HttpError(409, `El vehículo ${shift.vehicle.code} está en mantenimiento. Comunícate con el administrador.`)

@@ -5,16 +5,16 @@ const { User, Line, Stop, Route, Vehicle, Trip, TripLink, StopRequest } = requir
 const { demoAccounts, demoPassword } = require("../config/demo")
 
 const vehicles = [
-    { code: "BUS001", plate: "ABCD12" },
-    { code: "BUS002", plate: "EFGH34" },
-    { code: "BUS003", plate: "IJKL56" },
-    { code: "BUS004", plate: "MNOP78" },
-    { code: "BUS005", plate: "QRST90" },
-    { code: "BUS006", plate: "UVWX12" },
-    { code: "BUS007", plate: "YZAB34" },
-    { code: "BUS008", plate: "CDEF56" },
-    { code: "BUS009", plate: "GHIJ78" },
-    { code: "BUS010", plate: "KLMN90" }
+    { code: "BUS001", plate: "ABCD12", capacity: 40 },
+    { code: "BUS002", plate: "EFGH34", capacity: 40 },
+    { code: "BUS003", plate: "IJKL56", capacity: 40 },
+    { code: "BUS004", plate: "MNOP78", capacity: 40 },
+    { code: "BUS005", plate: "QRST90", capacity: 40 },
+    { code: "BUS006", plate: "UVWX12", capacity: 40 },
+    { code: "BUS007", plate: "YZAB34", capacity: 40 },
+    { code: "BUS008", plate: "CDEF56", capacity: 40 },
+    { code: "BUS009", plate: "GHIJ78", capacity: 40 },
+    { code: "BUS010", plate: "KLMN90", capacity: 40 }
 ]
 
 // Conductores de la flota, sin botón en el login. Usan la misma contraseña de las cuentas demo.

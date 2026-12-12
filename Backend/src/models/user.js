@@ -172,6 +172,11 @@ User.init({
     googleId: {
         type: DataTypes.STRING(64),
         allowNull: true
+    },
+
+    driverCode: {
+        type: DataTypes.STRING(20),
+        allowNull: true
     }
 }, {
     sequelize: db,
@@ -181,7 +186,8 @@ User.init({
     paranoid: true,
     indexes: [
         { name: "users_alias_unique", unique: true, fields: ["alias"] },
-        { name: "users_google_id_unique", unique: true, fields: ["googleId"] }
+        { name: "users_google_id_unique", unique: true, fields: ["googleId"] },
+        { name: "users_driver_code_unique", unique: true, fields: ["driverCode"] }
     ]
 })
 
