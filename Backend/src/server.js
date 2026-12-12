@@ -20,7 +20,8 @@ class Server {
             vehicles: "/api/vehicles",
             trips: "/api/trips",
             driver: "/api/driver",
-            admin: "/api/admin"
+            admin: "/api/admin",
+            notifications: "/api/notifications"
         }
 
         this.middlewares()
@@ -45,6 +46,7 @@ class Server {
         this.app.use(this.paths.admin, require("./routes/adminFleet.routes"))
         this.app.use(this.paths.admin, require("./routes/adminShifts.routes"))
         this.app.use(this.paths.admin, require("./routes/adminMonitoring.routes"))
+        this.app.use(this.paths.notifications, require("./routes/notifications.routes"))
     }
 
     async connectDatabase() {
