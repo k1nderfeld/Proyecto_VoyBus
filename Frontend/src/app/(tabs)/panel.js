@@ -13,6 +13,7 @@ import { countLabel } from "../../lib/admin"
 
 // Panel del administrador: resumen de la flota y acceso a cada sección de gestión.
 // ADM-02: conductores, vehículos, y observaciones e incidencias informadas por los conductores.
+// ADM-03: turnos y asignaciones, y el margen de tolerancia para identificar atrasos.
 export default function PanelTab() {
     return (
         <RequireAuth adminOnly title="Panel" fallback="/">
@@ -21,19 +22,30 @@ export default function PanelTab() {
     )
 }
 
+// Límites del día de hoy en la zona horaria del teléfono, para contar los turnos del día.
+const todayRange = () => {
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    const end = new Date(start)
+    end.setDate(end.getDate() + 1)
+    return { from: start.toISOString(), to: new Date(end.getTime() - 1).toISOString() }
+}
+
 const totalOf = (path, params, signal) =>
     api.get(`${path}${queryString({ ...params, limit: 1 })}`, { signal }).then((response) => response.data.pagination.total)
 
 function PanelContent() {
     const summary = useApiData(
         async ({ signal }) => {
-            const [drivers, vehicles, openIncidents] = await Promise.all([
+            const [drivers, vehicles, openIncidents, todayShifts, settings] = await Promise.all([
                 totalOf("/admin/drivers", {}, signal),
                 totalOf("/admin/vehicles", {}, signal),
-                totalOf("/admin/incidents", { status: "open" }, signal)
+                totalOf("/admin/incidents", { status: "open" }, signal),
+                totalOf("/admin/shifts", todayRange(), signal),
+                api.get("/admin/settings/operation", { signal }).then((response) => response.data)
             ])
 
-            return { drivers, vehicles, openIncidents }
+            return { drivers, vehicles, openIncidents, todayShifts, toleranceMinutes: settings.delayToleranceMinutes }
         },
         []
     )
@@ -60,7 +72,7 @@ function PanelContent() {
                     Panel
                 </AppText>
                 <AppText variant="caption" tone="muted">
-                    Administra la flota y revisa lo que informan los conductores.
+                    Administra la flota, los turnos y lo que informan los conductores.
                 </AppText>
             </View>
 
@@ -98,6 +110,30 @@ function PanelContent() {
                             : "Lo que informan los conductores sobre vehículos y recorridos"
                     }
                     onPress={() => router.push("/admin/incidencias")}
+                />
+            </Card>
+
+            <Card>
+                <AppText variant="subtitle">Operación</AppText>
+                <ListItem
+                    icon="calendar-outline"
+                    title="Turnos y asignaciones"
+                    description={
+                        data
+                            ? `${countLabel(data.todayShifts, "turno", "turnos")} hoy. Crea y modifica los turnos de los conductores`
+                            : "Crea y modifica los turnos de los conductores"
+                    }
+                    onPress={() => router.push("/admin/turnos")}
+                />
+                <ListItem
+                    icon="timer-outline"
+                    title="Margen de tolerancia"
+                    description={
+                        data
+                            ? `${countLabel(data.toleranceMinutes, "minuto", "minutos")} para considerar un atraso`
+                            : "Minutos de diferencia permitidos antes de considerar un atraso"
+                    }
+                    onPress={() => router.push("/admin/tolerancia")}
                 />
             </Card>
         </Screen>
