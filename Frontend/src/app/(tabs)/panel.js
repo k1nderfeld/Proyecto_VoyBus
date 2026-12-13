@@ -14,6 +14,7 @@ import { countLabel } from "../../lib/admin"
 // Panel del administrador: resumen de la flota y acceso a cada sección de gestión.
 // ADM-02: conductores, vehículos, y observaciones e incidencias informadas por los conductores.
 // ADM-03: turnos y asignaciones, y el margen de tolerancia para identificar atrasos.
+// ADM-04: monitoreo de la operación en vivo.
 export default function PanelTab() {
     return (
         <RequireAuth adminOnly title="Panel" fallback="/">
@@ -37,15 +38,24 @@ const totalOf = (path, params, signal) =>
 function PanelContent() {
     const summary = useApiData(
         async ({ signal }) => {
-            const [drivers, vehicles, openIncidents, todayShifts, settings] = await Promise.all([
+            const [drivers, vehicles, openIncidents, todayShifts, settings, monitoring] = await Promise.all([
                 totalOf("/admin/drivers", {}, signal),
                 totalOf("/admin/vehicles", {}, signal),
                 totalOf("/admin/incidents", { status: "open" }, signal),
                 totalOf("/admin/shifts", todayRange(), signal),
-                api.get("/admin/settings/operation", { signal }).then((response) => response.data)
+                api.get("/admin/settings/operation", { signal }).then((response) => response.data),
+                api.get("/admin/monitoring/summary", { signal }).then((response) => response.data)
             ])
 
-            return { drivers, vehicles, openIncidents, todayShifts, toleranceMinutes: settings.delayToleranceMinutes }
+            return {
+                drivers,
+                vehicles,
+                openIncidents,
+                todayShifts,
+                toleranceMinutes: settings.delayToleranceMinutes,
+                inCirculation: monitoring.vehiclesInCirculation,
+                overdueShifts: monitoring.shifts.overdue
+            }
         },
         []
     )
@@ -115,6 +125,18 @@ function PanelContent() {
 
             <Card>
                 <AppText variant="subtitle">Operación</AppText>
+                <ListItem
+                    icon="map-outline"
+                    title="Monitoreo de la operación"
+                    description={
+                        data
+                            ? `${countLabel(data.inCirculation, "vehículo", "vehículos")} en circulación` +
+                                (data.overdueShifts ? `, ${countLabel(data.overdueShifts, "turno sin iniciar", "turnos sin iniciar")}` : "") +
+                                ". Mapa y estado en vivo"
+                            : "Mapa y estado en vivo de los vehículos en circulación"
+                    }
+                    onPress={() => router.push("/admin/monitoreo")}
+                />
                 <ListItem
                     icon="calendar-outline"
                     title="Turnos y asignaciones"
