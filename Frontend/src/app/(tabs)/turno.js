@@ -10,6 +10,7 @@ import { Fact } from "../../components/Fact"
 import { LineBadge } from "../../components/LineBadge"
 import { ListItem } from "../../components/ListItem"
 import { LocationNotice } from "../../components/LocationNotice"
+import { NotificationBell } from "../../components/NotificationBell"
 import { RequireAuth } from "../../components/RequireAuth"
 import { Screen } from "../../components/Screen"
 import { EmptyState, ErrorState, Loader, Notice } from "../../components/States"
@@ -207,13 +208,16 @@ function ShiftContent() {
 
 function Header({ date }) {
     return (
-        <View style={styles.header}>
-            <AppText variant="title" accessibilityRole="header">
-                Turno
-            </AppText>
-            <AppText variant="caption" tone="muted">
-                {date ? formatLongDate(date) : "Tu asignación de hoy"}
-            </AppText>
+        <View style={styles.headerRow}>
+            <View style={styles.header}>
+                <AppText variant="title" accessibilityRole="header">
+                    Turno
+                </AppText>
+                <AppText variant="caption" tone="muted">
+                    {date ? formatLongDate(date) : "Tu asignación de hoy"}
+                </AppText>
+            </View>
+            <NotificationBell />
         </View>
     )
 }
@@ -376,7 +380,14 @@ function PlannedTripCard({ plannedTrip, isNext, canStart, starting, onStart }) {
 }
 
 const styles = StyleSheet.create({
+    headerRow: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        justifyContent: "space-between",
+        gap: 12
+    },
     header: {
+        flex: 1,
         gap: 4
     },
     section: {

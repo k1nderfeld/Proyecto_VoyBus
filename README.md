@@ -101,7 +101,8 @@ En modo desarrollo, la pantalla de inicio de sesión muestra las cuentas demo de
 14. **Conductor (VEH-01):** con la cuenta del conductor no aparecen Favoritos ni Historial, y se agrega la pestaña *Turno* con el vehículo, el horario y los viajes del turno vigente. El primer viaje ya está en curso: ábrelo desde *Inicio* o *Turno* para ver el mapa, el próximo paradero y el estado de la ubicación. Al moverte, el avance se actualiza. Finaliza el viaje e inicia el siguiente con *Iniciar viaje*: la app pide el permiso de ubicación y, si se niega, explica que hay que habilitarlo.
 15. **Alertas de parada (VEH-02):** con el viaje del conductor abierto, la tarjeta *Paradas solicitadas* muestra La Portada con la solicitud del pasajero demo. Desde otro dispositivo o navegador, vincúlate a BUS002 como invitado y solicita una parada: en pocos segundos el teléfono del conductor suena, vibra y muestra un aviso con el paradero, que se oculta solo. Si el conductor está en otra pantalla, recibe un aviso breve. Una nueva solicitud para el mismo paradero aumenta su contador, y los paraderos superados salen de la lista.
 16. **Turnos, vehículo e incidencias (VEH-03):** en *Turno → Acciones del turno*, informa una incidencia del vehículo y marca que quedó fuera de servicio: la pestaña avisa que no se pueden iniciar viajes nuevos. Finaliza el viaje en curso y termina el turno informando el estado en que entregas el vehículo; como termina antes de lo planificado, la app abre el detalle para justificarlo. En *Mis turnos → Anteriores*, el turno de ayer muestra el inicio con atraso, el término anticipado, cada viaje frente a su horario y la incidencia del turno. El turno del día siguiente se puede iniciar desde una hora antes de su inicio, informando el estado en que recibes el vehículo.
-17. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
+17. **Avisos del conductor (NTF-02):** con la cuenta del conductor demo, la campana de *Turno* (y de *Inicio* y del viaje en curso) muestra los avisos sin leer. Desde el administrador, asígnale un turno, cambia su horario o vehículo, elimínalo o cambia el estado de su vehículo: en menos de un minuto la app muestra un aviso breve, y en *Avisos* el cambio indica qué información se modificó. También avisa cuando un turno comienza dentro de 30 minutos, cuando otro conductor informa una incidencia en su recorrido y cuando no se recibe su ubicación durante el viaje (sin repetir el aviso mientras el problema continúa). Al tocar un aviso se abre el turno, el viaje en curso o la lista de turnos si el turno ya no le pertenece.
+18. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
 
 ## API del viaje del pasajero
 
@@ -141,6 +142,17 @@ Los avisos se generan al consultarlos, así que la app pregunta cada 30 segundos
 | GET | `/api/notifications/unread-count` | Cantidad de avisos sin leer. |
 | PATCH | `/api/notifications/:id/read` | Marcar un aviso como leído. |
 | PATCH | `/api/notifications/read-all` | Marcar todos como leídos. |
+
+## Avisos del conductor (NTF-02)
+
+Mismas operaciones que los avisos del pasajero, con la sesión del conductor.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/driver/notifications` | Avisos del más reciente al más antiguo (`?unread=true`, `page`, `limit`), con la cantidad sin leer. |
+| GET | `/api/driver/notifications/unread-count` | Cantidad de avisos sin leer. |
+| PATCH | `/api/driver/notifications/:id/read` | Marcar un aviso como leído. |
+| PATCH | `/api/driver/notifications/read-all` | Marcar todos como leídos. |
 
 ## API del conductor
 

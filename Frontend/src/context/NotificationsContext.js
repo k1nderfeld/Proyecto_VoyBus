@@ -1,26 +1,34 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { AppState } from "react-native"
 import { api, queryString } from "../api/client"
-import { NOTIFICATIONS_POLL_MS } from "../lib/notifications"
+import { NOTIFICATIONS_POLL_MS, notificationsPath } from "../lib/notifications"
 import { useAuth } from "./AuthContext"
 import { usePassengerTrip } from "./PassengerTripContext"
 import { useToast } from "./ToastContext"
 
-// Avisos dentro de la app (NTF-01). Consulta cada cierto tiempo cuántos avisos hay sin leer y, si llega
-// uno nuevo mientras la app está abierta, lo muestra como aviso breve. Los pasajeros con cuenta reciben
-// avisos de su viaje y de sus líneas favoritas; los invitados, solo de su viaje, identificados con el
-// token de su vinculación (VIA-01).
+// Avisos dentro de la app (NTF-01 y NTF-02). Consulta cada cierto tiempo cuántos avisos hay sin leer y,
+// si llega uno nuevo mientras la app está abierta, lo muestra como aviso breve. Los pasajeros con cuenta
+// reciben avisos de su viaje y de sus líneas favoritas; los invitados, solo de su viaje, identificados con
+// el token de su vinculación (VIA-01). Los conductores reciben avisos de su turno, su vehículo y su viaje.
 
 const NotificationsContext = createContext(null)
 
-const BASE_PATH = "/notifications"
+// Quién recibe los avisos: "passenger" (con cuenta o invitado), "driver" o null si no corresponde.
+const audienceOf = (user, guestToken) => {
+    if (!user) return guestToken ? "passenger" : null
+    if (user.role === "passenger" || user.role === "driver") return user.role
+    return null
+}
 
 export function NotificationsProvider({ children }) {
-    const { user } = useAuth()
+    const { user, ready } = useAuth()
     const { guestParams } = usePassengerTrip()
     const toast = useToast()
     const guestToken = user ? null : guestParams?.guestToken ?? null
-    const available = user ? user.role === "passenger" : Boolean(guestToken)
+    // Hasta recuperar la sesión guardada no se sabe si la consulta es de una cuenta o de un invitado.
+    const audience = ready ? audienceOf(user, guestToken) : null
+    const available = Boolean(audience)
+    const basePath = notificationsPath(audience)
     // Los avisos se guardan junto con su dueño: al iniciar o cerrar sesión no se mezclan.
     const owner = !available ? null : user ? `user:${user.id}` : `guest:${guestToken}`
     const params = useMemo(() => (guestToken ? { guestToken } : {}), [guestToken])
@@ -42,7 +50,7 @@ export function NotificationsProvider({ children }) {
     const announceNewest = useCallback(
         async (requestOwner) => {
             try {
-                const response = await api.get(`${BASE_PATH}${queryString({ ...params, unread: "true", limit: 1 })}`)
+                const response = await api.get(`${basePath}${queryString({ ...params, unread: "true", limit: 1 })}`)
                 const newest = response.data.items[0]
 
                 if (newest && ownerRef.current === requestOwner) toast.info(`${newest.title}. ${newest.message}`)
@@ -50,7 +58,7 @@ export function NotificationsProvider({ children }) {
                 // Si falla, el aviso igual queda en la lista.
             }
         },
-        [params, toast]
+        [basePath, params, toast]
     )
 
     const refresh = useCallback(async () => {
@@ -59,7 +67,7 @@ export function NotificationsProvider({ children }) {
         if (!available) return null
 
         try {
-            const response = await api.get(`${BASE_PATH}/unread-count${queryString(params)}`)
+            const response = await api.get(`${basePath}/unread-count${queryString(params)}`)
 
             if (ownerRef.current !== requestOwner) return null
 
@@ -74,7 +82,7 @@ export function NotificationsProvider({ children }) {
             // Sin conexión se mantiene la última cantidad conocida.
             return null
         }
-    }, [available, params, announceNewest, remember])
+    }, [available, basePath, params, announceNewest, remember])
 
     useEffect(() => {
         if (!available) return undefined
@@ -97,7 +105,7 @@ export function NotificationsProvider({ children }) {
             const requestOwner = ownerRef.current
 
             return api
-                .get(`${BASE_PATH}${queryString({ ...params, unread: unreadOnly ? "true" : undefined, page, limit })}`, {
+                .get(`${basePath}${queryString({ ...params, unread: unreadOnly ? "true" : undefined, page, limit })}`, {
                     signal
                 })
                 .then((response) => {
@@ -105,29 +113,30 @@ export function NotificationsProvider({ children }) {
                     return response.data
                 })
         },
-        [params, remember]
+        [basePath, params, remember]
     )
 
     const markRead = useCallback(
         async (notificationId) => {
-            const response = await api.patch(`${BASE_PATH}/${notificationId}/read${queryString(params)}`)
+            const response = await api.patch(`${basePath}/${notificationId}/read${queryString(params)}`)
             refresh()
             return response
         },
-        [params, refresh]
+        [basePath, params, refresh]
     )
 
     const markAllRead = useCallback(async () => {
         const requestOwner = ownerRef.current
-        const response = await api.patch(`${BASE_PATH}/read-all${queryString(params)}`)
+        const response = await api.patch(`${basePath}/read-all${queryString(params)}`)
 
         if (ownerRef.current === requestOwner) remember(requestOwner, 0)
         return response
-    }, [params, remember])
+    }, [basePath, params, remember])
 
     const value = useMemo(
         () => ({
             available,
+            audience,
             owner,
             unreadCount: available && state.owner === owner ? state.unreadCount : 0,
             refresh,
@@ -135,7 +144,7 @@ export function NotificationsProvider({ children }) {
             markRead,
             markAllRead
         }),
-        [available, owner, state, refresh, list, markRead, markAllRead]
+        [available, audience, owner, state, refresh, list, markRead, markAllRead]
     )
 
     return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>

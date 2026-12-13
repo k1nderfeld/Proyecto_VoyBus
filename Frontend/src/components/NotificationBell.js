@@ -6,8 +6,8 @@ import { useNotifications } from "../context/NotificationsContext"
 import { useTheme } from "../context/ThemeContext"
 import { unreadLabel } from "../lib/notifications"
 
-// Acceso a la pantalla de avisos con la cantidad sin leer (NTF-01). No se muestra a quien no recibe avisos,
-// por ejemplo un invitado que aún no se vincula a un vehículo.
+// Acceso a la pantalla de avisos con la cantidad sin leer (NTF-01 y NTF-02). No se muestra a quien no
+// recibe avisos, por ejemplo un invitado que aún no se vincula a un vehículo.
 export function NotificationBell() {
     const { colors } = useTheme()
     const { available, unreadCount } = useNotifications()
