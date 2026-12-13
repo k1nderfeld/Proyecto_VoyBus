@@ -27,6 +27,21 @@ Vehicle.init({
         unique: true
     },
 
+    capacity: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        validate: {
+            min: 1,
+            max: 300
+        }
+    },
+
+    enabled: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true
+    },
+
     status: {
         type: DataTypes.STRING(30),
         allowNull: false,

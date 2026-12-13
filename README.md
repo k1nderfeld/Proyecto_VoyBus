@@ -71,7 +71,7 @@ npx expo start -c
 | Pasajero | `pasajero@voybus.cl` | `Demo123!` | Pasajero, con 6 viajes en su historial |
 | Conductor | `conductor@voybus.cl` | `Demo123!` | Conductor de BUS002, con turnos asignados |
 
-Los otros nueve vehículos en circulación los conducen `conductor01@voybus.cl` y `conductor03@voybus.cl` a `conductor10@voybus.cl`, con la misma contraseña. No aparecen en el login de la app.
+Los otros nueve vehículos en circulación los conducen `conductor01@voybus.cl` y `conductor03@voybus.cl` a `conductor10@voybus.cl`, con la misma contraseña. No aparecen en el login de la app. Cada conductor tiene su identificador (ADM-02): `CON-002` el conductor demo y `CON-001`, `CON-003` a `CON-010` los de la flota, según el número de su correo. Si la base se creó antes, `npm run seed` se los asigna sin modificar lo demás.
 
 La contraseña de las cuentas demo se puede cambiar con `SEED_DEMO_PASSWORD` en `Backend/.env` (antes de ejecutar el seed). Si la contraseña tiene `#`, escríbela entre comillas (`SEED_DEMO_PASSWORD="Clave#123"`): sin comillas, en un `.env` el `#` inicia un comentario y la clave queda cortada. Las cuentas demo ya están verificadas.
 
@@ -94,10 +94,68 @@ En modo desarrollo, la pantalla de inicio de sesión muestra las cuentas demo de
 7. **Preferencias:** elige el tema *Oscuro*: la app cambia al instante y la elección queda guardada en la cuenta.
 8. **Seguridad:** cambia la contraseña (las demás sesiones de la cuenta se cierran) o activa la verificación en dos pasos y vuelve a iniciar sesión.
 9. **Recuperar contraseña:** sin SMTP configurado no llega el correo. Con SMTP, abre el enlace del correo o pega el enlace o el código en la app.
-10. **Conductor (VEH-01):** con la cuenta del conductor no aparecen Favoritos ni Historial, y se agrega la pestaña *Turno* con el vehículo, el horario y los viajes del turno vigente. El primer viaje ya está en curso: ábrelo desde *Inicio* o *Turno* para ver el mapa, el próximo paradero y el estado de la ubicación. Al moverte, el avance se actualiza. Finaliza el viaje e inicia el siguiente con *Iniciar viaje*: la app pide el permiso de ubicación y, si se niega, explica que hay que habilitarlo.
-11. **Alertas de parada (VEH-02):** con el viaje del conductor abierto, la tarjeta *Paradas solicitadas* muestra La Portada con la solicitud del pasajero demo. Desde otro dispositivo o navegador, vincúlate a BUS002 como invitado y solicita una parada: en pocos segundos el teléfono del conductor suena, vibra y muestra un aviso con el paradero, que se oculta solo. Si el conductor está en otra pantalla, recibe un aviso breve. Una nueva solicitud para el mismo paradero aumenta su contador, y los paraderos superados salen de la lista.
-12. **Turnos, vehículo e incidencias (VEH-03):** en *Turno → Acciones del turno*, informa una incidencia del vehículo y marca que quedó fuera de servicio: la pestaña avisa que no se pueden iniciar viajes nuevos. Finaliza el viaje en curso y termina el turno informando el estado en que entregas el vehículo; como termina antes de lo planificado, la app abre el detalle para justificarlo. En *Mis turnos → Anteriores*, el turno de ayer muestra el inicio con atraso, el término anticipado, cada viaje frente a su horario y la incidencia del turno. El turno del día siguiente se puede iniciar desde una hora antes de su inicio, informando el estado en que recibes el vehículo.
-13. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
+10. **Vincularse a un vehículo (VIA-01):** en *Inicio*, toca *Vincúlate a tu vehículo*. En *Ingresar código*, escribe `BUS003` y toca *Buscar vehículo*: la app muestra el vehículo, la línea y el sentido para que confirmes. Un código que no existe o un vehículo sin viaje en curso muestran el motivo sin vincularte. Ya vinculado, *Mi viaje* muestra el vehículo y su última ubicación, e *Inicio* lleva directo a él; para cambiar de vehículo primero hay que terminar la vinculación. Funciona también sin iniciar sesión (como invitado, la vinculación queda guardada en el teléfono). Si el conductor finaliza el viaje, *Mi viaje* lo informa en pocos segundos. Para probar el escáner, muestra en otra pantalla un código QR que contenga solo el texto `BUS003` y apúntalo desde *Escanear QR*; también se acepta el enlace `voybus://viaje/vincular?codigo=BUS003`, que abre la app en esta pantalla (en una build instalada, no en Expo Go).
+11. **Solicitar una parada (VIA-02):** vinculado a `BUS003`, en *Mi viaje* toca *Elegir mi paradero*. La lista muestra, en el orden del recorrido, solo los paraderos que el bus aún no pasa, con su nombre y código. Elige uno y toca *Solicitar parada*: la app confirma el envío y *Mi viaje* muestra tu parada con su estado (*Enviada*, o *Próxima* si es el siguiente paradero). Con *Cambiar* eliges otro paradero y la solicitud anterior se reemplaza; con *Cancelar* el conductor deja de verla. Con la cuenta del pasajero demo, la parada en La Portada ya aparece solicitada.
+12. **Seguimiento de la solicitud (VIA-03):** con una parada solicitada, *Mi viaje* se actualiza solo cada pocos segundos. Muestra el estado del aviso (*Enviada*, *Próxima* o *Cerrada*), cuántos paraderos faltan, la distancia del vehículo a tu paradero y el próximo paradero. Al cerrarse, muestra el motivo: el vehículo superó el paradero, el viaje finalizó o cancelaste la solicitud. La app nunca marca el aviso como atendido. Si el vehículo deja de informar su ubicación por más de 30 segundos, aparece *Información atrasada*; sin conexión, la app conserva el último estado conocido con su hora. Los viajes del seed tienen una ubicación de hace unos minutos, así que el aviso de información atrasada aparece hasta que el conductor comparta su ubicación desde su viaje (paso 13).
+13. **Avisos del pasajero (NTF-01):** la campana de *Inicio* (y de *Mi viaje*) muestra cuántos avisos hay sin leer. Con la cuenta del pasajero demo, guarda como favorita la línea 103 (suspendida): en menos de un minuto llega el aviso *Línea favorita suspendida*. Con el viaje en curso, cuando tu paradero pasa a ser el siguiente, si el conductor informa una incidencia del recorrido o si el viaje termina antes de tu destino, la app muestra un aviso breve y lo agrega a *Avisos*. Al tocar un aviso se marca como leído y se abre el viaje (si sigue en curso) o la línea. Los invitados reciben avisos de su viaje desde que se vinculan; los de líneas favoritas requieren una cuenta. Qué avisos recibir se elige en *Perfil → Preferencias*.
+14. **Conductor (VEH-01):** con la cuenta del conductor no aparecen Favoritos ni Historial, y se agrega la pestaña *Turno* con el vehículo, el horario y los viajes del turno vigente. El primer viaje ya está en curso: ábrelo desde *Inicio* o *Turno* para ver el mapa, el próximo paradero y el estado de la ubicación. Al moverte, el avance se actualiza. Finaliza el viaje e inicia el siguiente con *Iniciar viaje*: la app pide el permiso de ubicación y, si se niega, explica que hay que habilitarlo.
+15. **Alertas de parada (VEH-02):** con el viaje del conductor abierto, la tarjeta *Paradas solicitadas* muestra La Portada con la solicitud del pasajero demo. Desde otro dispositivo o navegador, vincúlate a BUS002 como invitado y solicita una parada: en pocos segundos el teléfono del conductor suena, vibra y muestra un aviso con el paradero, que se oculta solo. Si el conductor está en otra pantalla, recibe un aviso breve. Una nueva solicitud para el mismo paradero aumenta su contador, y los paraderos superados salen de la lista.
+16. **Turnos, vehículo e incidencias (VEH-03):** en *Turno → Acciones del turno*, informa una incidencia del vehículo y marca que quedó fuera de servicio: la pestaña avisa que no se pueden iniciar viajes nuevos. Finaliza el viaje en curso y termina el turno informando el estado en que entregas el vehículo; como termina antes de lo planificado, la app abre el detalle para justificarlo. En *Mis turnos → Anteriores*, el turno de ayer muestra el inicio con atraso, el término anticipado, cada viaje frente a su horario y la incidencia del turno. El turno del día siguiente se puede iniciar desde una hora antes de su inicio, informando el estado en que recibes el vehículo.
+17. **Avisos del conductor (NTF-02):** con la cuenta del conductor demo, la campana de *Turno* (y de *Inicio* y del viaje en curso) muestra los avisos sin leer. Desde el administrador, asígnale un turno, cambia su horario o vehículo, elimínalo o cambia el estado de su vehículo: en menos de un minuto la app muestra un aviso breve, y en *Avisos* el cambio indica qué información se modificó. También avisa cuando un turno comienza dentro de 30 minutos, cuando otro conductor informa una incidencia en su recorrido y cuando no se recibe su ubicación durante el viaje (sin repetir el aviso mientras el problema continúa). Al tocar un aviso se abre el turno, el viaje en curso o la lista de turnos si el turno ya no le pertenece.
+18. **Conductores y vehículos (ADM-02):** con la cuenta del administrador aparece la pestaña *Panel*, con la cantidad de conductores, vehículos e incidencias abiertas. En *Conductores*, registra uno con el identificador `CON-002`: la app indica que ya existe. Cámbialo, guárdalo y edita sus datos; deshabilítalo y vuelve a habilitarlo. El conductor demo no se puede deshabilitar mientras tiene un turno en curso. En *Vehículos*, registra uno con la patente `EF-GH 34` (se guarda como `EFGH34` y ya existe). Desde el detalle de un vehículo, *Cambiar estado* pide el nuevo estado y el motivo, y el cambio aparece en *Últimos cambios de estado* y en *Ver historial completo* con su fecha, responsable y motivo. En *Observaciones e incidencias*, marca como resuelta la incidencia abierta de BUS002 o vuelve a abrirla, y revisa las observaciones que dejan los conductores al iniciar o terminar un turno.
+19. **Turnos y asignaciones (ADM-03):** en *Panel → Turnos y asignaciones*, la lista muestra los turnos de cada día con su conductor, vehículo y cumplimiento; cambia de día con las flechas. Abre el turno de ayer para ver el inicio con atraso, el término anticipado, cada viaje frente a su horario y las justificaciones del conductor. Crea un turno para mañana con el conductor demo en un horario que se cruce con el turno que ya tiene ese día: la app lo indica en el campo del conductor (lo mismo ocurre con un vehículo ocupado). Elige otro conductor y agrega viajes con su línea, sentido y horario; al guardar se ordenan por hora de inicio. Si la hora de término es menor que la de inicio, el turno termina al día siguiente. Los vehículos en mantenimiento o fuera de servicio aparecen en la lista, pero no se pueden elegir. Modifica o elimina el turno mientras no haya comenzado: el conductor recibe un aviso en cada caso. En *Margen de tolerancia*, cambia los minutos con que un inicio o término se considera a tiempo; el cumplimiento de todos los turnos se recalcula.
+20. **Monitoreo de la operación (ADM-04):** en *Panel → Monitoreo de la operación*, el resumen muestra los vehículos en circulación, los que tienen la ubicación atrasada, los turnos en curso y sin iniciar, las incidencias abiertas y las paradas solicitadas; todo se actualiza solo cada 10 segundos. El mapa muestra los vehículos con el color de su línea, o en amarillo si su ubicación lleva más de 30 segundos sin actualizarse (con los datos de ejemplo todos aparecen así hasta que un conductor envía su ubicación). Filtra por línea o por ubicación atrasada, y toca un vehículo en el mapa o en la lista para ver su recorrido, avance, paradas solicitadas, conductor, turno e incidencias. Al finalizar el viaje, el vehículo deja de aparecer en el monitoreo. Un turno que no se inicia pasada la tolerancia aparece en *Turnos sin iniciar* y abre su detalle.
+21. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
+
+## API del viaje del pasajero
+
+Las rutas de `/api/trips` no requieren sesión: el pasajero con cuenta envía su token (`Authorization: Bearer <token>`) y el invitado envía el `guestToken` que recibe al vincularse (en el cuerpo o como parámetro `?guestToken=`). Las cuentas de conductor y administrador no pueden vincularse.
+
+### Vinculación con un vehículo (VIA-01)
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/trips/vehicles/:code` | Vehículo, línea y sentido del viaje en curso, para confirmar antes de vincularse. 404 si el código no existe y 409 si el vehículo no tiene un viaje activo. |
+| POST | `/api/trips/links` | Vincularse: `{ "code": "BUS003", "method": "qr" \| "manual" }`. Devuelve la vinculación y, para invitados, el `guestToken`. |
+| GET | `/api/trips/links/active` | Vinculación activa, o `null` si no hay o si el viaje del vehículo terminó. |
+| DELETE | `/api/trips/links/active` | Terminar la vinculación. |
+
+### Selección de destino y solicitud de parada (VIA-02)
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/trips/links/active/destinations` | Paraderos que el vehículo aún no supera, en el orden del recorrido, y la solicitud pendiente (`currentRequest`). |
+| GET | `/api/trips/links/active/stop-requests` | Solicitud pendiente con su estado, o `null`. |
+| POST | `/api/trips/links/active/stop-requests` | Solicitar parada: `{ "stopId": 5 }`. Si ya había una pendiente para otro paradero, la reemplaza. 409 si el vehículo ya superó el paradero. |
+| DELETE | `/api/trips/links/active/stop-requests` | Cancelar la solicitud pendiente. |
+
+### Seguimiento de la solicitud (VIA-03)
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/trips/links/active/tracking` | Última solicitud con su estado y motivo de cierre, paradero solicitado, próximo paradero, avance del recorrido (paraderos hasta el destino y distancia) y hora de la última ubicación del vehículo. La app lo consulta cada 10 segundos. |
+
+## Avisos del pasajero (NTF-01)
+
+Los avisos se generan al consultarlos, así que la app pregunta cada 30 segundos cuántos hay sin leer. El pasajero con cuenta envía su token y el invitado su `guestToken` como parámetro `?guestToken=`.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/notifications` | Avisos del más reciente al más antiguo (`?unread=true`, `page`, `limit`), con la cantidad sin leer. |
+| GET | `/api/notifications/unread-count` | Cantidad de avisos sin leer. |
+| PATCH | `/api/notifications/:id/read` | Marcar un aviso como leído. |
+| PATCH | `/api/notifications/read-all` | Marcar todos como leídos. |
+
+## Avisos del conductor (NTF-02)
+
+Mismas operaciones que los avisos del pasajero, con la sesión del conductor.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/driver/notifications` | Avisos del más reciente al más antiguo (`?unread=true`, `page`, `limit`), con la cantidad sin leer. |
+| GET | `/api/driver/notifications/unread-count` | Cantidad de avisos sin leer. |
+| PATCH | `/api/driver/notifications/:id/read` | Marcar un aviso como leído. |
+| PATCH | `/api/driver/notifications/read-all` | Marcar todos como leídos. |
 
 ## API del conductor
 
@@ -155,6 +213,62 @@ En la app, el viaje y la ubicación GPS (VEH-01) se usan desde la pestaña *Turn
 
 **Prueba rápida:** consulta `/api/driver/shifts?scope=past`: el turno de ayer muestra un inicio con 12 minutos de atraso y un término anticipado. Justifícalos con `POST /api/driver/shifts/:id/justification`. En el turno vigente, registra una incidencia del vehículo con `vehicleStatus: "out_of_service"`, finaliza el viaje en curso e intenta iniciar el siguiente: no se puede, porque el vehículo está fuera de servicio. Termina el turno informando el estado en que entregas el vehículo.
 
+## API del administrador
+
+Todas las rutas de `/api/admin` requieren la sesión de un administrador.
+
+### Conductores y vehículos (ADM-02)
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/api/admin/drivers` | Conductores (`search`, `status=pending\|active\|disabled`, `page`, `limit`), con sus incidencias abiertas |
+| POST | `/api/admin/drivers` | Registra un conductor: `{ name, driverCode, email?, phone?, password }` (al menos un contacto) |
+| GET | `/api/admin/drivers/:id` | Detalle: turno y viaje en curso e incidencias recientes |
+| PATCH | `/api/admin/drivers/:id` | Edita nombre, identificador o contacto (`""` borra el correo o el teléfono) |
+| POST | `/api/admin/drivers/:id/enable` · `/disable` | Habilita o deshabilita la cuenta; al deshabilitarla se cierran sus sesiones |
+| GET | `/api/admin/vehicles` | Vehículos (`search`, `status`, `enabled=true\|false`), indicando si están en viaje |
+| POST | `/api/admin/vehicles` | Registra un vehículo: `{ code, plate, capacity }` |
+| GET | `/api/admin/vehicles/:id` | Detalle: viaje en curso, incidencias abiertas y últimos cambios de estado |
+| PATCH | `/api/admin/vehicles/:id` | Edita identificador, patente o capacidad |
+| POST | `/api/admin/vehicles/:id/enable` · `/disable` | Habilita o deshabilita el vehículo |
+| PUT | `/api/admin/vehicles/:id/status` | Cambia el estado operativo: `{ status, reason }` |
+| GET | `/api/admin/vehicles/:id/status-history` | Historial de estados (`source=shift_start\|shift_end\|incident\|admin`, `page`, `limit`) |
+| GET | `/api/admin/observations` | Observaciones de los conductores sobre los vehículos (`vehicleId`, `driverId`) |
+| GET | `/api/admin/incidents` | Incidencias (`vehicleId`, `driverId`, `category=vehicle\|route`, `status=open\|resolved`) |
+| PATCH | `/api/admin/incidents/:id` | Marca una incidencia como resuelta o la vuelve a abrir: `{ status }` |
+
+- No se repiten el identificador ni el contacto de un conductor, ni el identificador ni la patente de un vehículo; el error 409 indica el campo en `field`.
+- `status` del vehículo puede ser `operational`, `operational_with_notes`, `maintenance` u `out_of_service`. Cada cambio queda en el historial con la fecha, el responsable y el motivo (de 5 a 500 caracteres), y avisa al conductor asignado.
+- No se puede deshabilitar un conductor ni un vehículo con un turno o viaje en curso.
+
+### Turnos y asignaciones (ADM-03)
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/api/admin/shifts` | Turnos en orden de inicio (`from`, `to`, `driverId`, `vehicleId`, `status=planned\|in_progress\|finished`, `page`, `limit`), con su cumplimiento y la tolerancia vigente |
+| POST | `/api/admin/shifts` | Crea un turno: `{ driverId, vehicleId, plannedStartAt, plannedEndAt, trips: [{ routeId, plannedStartAt, plannedEndAt? }] }` |
+| GET | `/api/admin/shifts/:id` | Detalle: viajes planificados y realizados, cumplimiento, justificaciones, bitácora del vehículo e incidencias; `editable` indica si aún se puede modificar |
+| PATCH | `/api/admin/shifts/:id` | Modifica un turno que aún no comienza (solo los campos enviados; `trips` reemplaza todos los viajes) |
+| DELETE | `/api/admin/shifts/:id` | Elimina un turno que aún no comienza |
+| GET | `/api/admin/settings/operation` | Margen de tolerancia para identificar atrasos |
+| PUT | `/api/admin/settings/operation` | Cambia el margen: `{ delayToleranceMinutes }` (de 0 a 120) |
+
+- Un conductor o un vehículo no puede tener turnos con horarios superpuestos; el error 409 indica el campo en `field` (`driverId` o `vehicleId`).
+- Solo se asignan conductores habilitados y vehículos habilitados en estado operativo, con o sin observaciones.
+- Un turno dura como máximo 16 horas y tiene entre 1 y 30 viajes, que deben comenzar dentro de su horario y en orden; un error en un viaje indica su posición en `position`.
+- Crear, modificar o eliminar un turno avisa al conductor (NTF-02).
+
+### Monitoreo de la operación (ADM-04)
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/api/admin/monitoring/summary` | Resumen: vehículos en circulación y con ubicación atrasada, turnos en curso, sin iniciar (con su lista) y de las próximas 24 horas, vehículos por estado, incidencias abiertas y paradas solicitadas |
+| GET | `/api/admin/monitoring/vehicles` | Vehículos con un viaje en curso (`lineId`, `vehicleStatus`, `stale=true`), con su conductor, línea, última ubicación, avance y paradas solicitadas |
+| GET | `/api/admin/monitoring/vehicles/:id` | Estado de un vehículo: viaje en curso con su avance y paraderos con paradas solicitadas, conductor, turno con sus viajes e incidencias |
+
+- Una ubicación se considera atrasada después de 30 segundos sin actualizarse; se muestra la última posición conocida y el viaje sigue en curso.
+- Un turno aparece sin iniciar cuando pasó su hora de inicio más el margen de tolerancia.
+
 ## Comandos útiles
 
 | Carpeta | Comando | Para qué |
@@ -175,7 +289,7 @@ Backend/
     controllers/  reciben la petición y arman la respuesta
     middlewares/  autenticación, roles, validación, subida de fotos
     models/       modelos de Sequelize (usuarios, red, viajes, turnos)
-    routes/       rutas de la API (/api/auth, /api/users, /api/lines, /api/stops, /api/vehicles, /api/trips, /api/driver)
+    routes/       rutas de la API (/api/auth, /api/users, /api/lines, /api/stops, /api/vehicles, /api/trips, /api/driver, /api/admin)
     services/     reglas de negocio
     seeders/      datos iniciales
 Frontend/

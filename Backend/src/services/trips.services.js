@@ -442,6 +442,23 @@ class TripsService {
         }
     }
 
+    formatVehiclePreview(trip) {
+        return {
+            vehicle: {
+                id: trip.vehicle.id,
+                code: trip.vehicle.code,
+                plate: trip.vehicle.plate
+            },
+            line: formatLine(trip.route.line),
+            route: formatRoute(trip.route),
+            trip: {
+                id: trip.id,
+                startedAt: trip.startedAt,
+                lastPositionAt: trip.lastPositionAt
+            }
+        }
+    }
+
     formatStopRequest(request) {
         return {
             id: request.id,

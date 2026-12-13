@@ -9,6 +9,7 @@ import { Card } from "../../components/Card"
 import { LineBadge } from "../../components/LineBadge"
 import { LocationNotice } from "../../components/LocationNotice"
 import { NetworkMap } from "../../components/NetworkMap"
+import { NotificationBell } from "../../components/NotificationBell"
 import { PendingStopList } from "../../components/PendingStopList"
 import { RequireAuth } from "../../components/RequireAuth"
 import { Screen } from "../../components/Screen"
@@ -103,7 +104,7 @@ function TripContent() {
     return (
         <View style={styles.screen}>
             <Screen refreshing={refreshing} onRefresh={reload}>
-                <ScreenHeader title="Viaje en curso" fallback="/turno" />
+                <ScreenHeader title="Viaje en curso" fallback="/turno" action={<NotificationBell />} />
 
                 <View style={styles.intro}>
                     <AppText variant="overline" tone="primary">

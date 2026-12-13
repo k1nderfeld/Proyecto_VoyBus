@@ -5,16 +5,14 @@ import { AppText } from "../../../components/AppText"
 import { Badge } from "../../../components/Badge"
 import { Button } from "../../../components/Button"
 import { Card } from "../../../components/Card"
-import { Fact } from "../../../components/Fact"
 import { IncidentCard } from "../../../components/IncidentCard"
-import { LineBadge } from "../../../components/LineBadge"
 import { RequireAuth } from "../../../components/RequireAuth"
 import { Screen } from "../../../components/Screen"
 import { ScreenHeader } from "../../../components/ScreenHeader"
-import { ErrorState, Loader } from "../../../components/States"
+import { ShiftComplianceCard, ShiftTripsCard, ShiftVehicleCard } from "../../../components/ShiftSections"
+import { EmptyState, ErrorState, Loader } from "../../../components/States"
 import { TextField } from "../../../components/TextField"
 import { useDriverTrip } from "../../../context/DriverTripContext"
-import { useTheme } from "../../../context/ThemeContext"
 import { useToast } from "../../../context/ToastContext"
 import { useApiData } from "../../../hooks/useApiData"
 import { api } from "../../../api/client"
@@ -22,11 +20,8 @@ import { formatDateTime, formatLongDate, formatTime } from "../../../lib/format"
 import {
     TEXT_MIN_LENGTH,
     NOTES_MAX_LENGTH,
-    complianceTone,
-    formatDifference,
     formatTimeRange,
-    shiftStatusTone,
-    vehicleStatusTone
+    shiftStatusTone
 } from "../../../lib/driver"
 import { fieldErrors } from "../../../lib/validation"
 
@@ -44,8 +39,17 @@ function ShiftDetailContent() {
     const { shiftId } = useLocalSearchParams()
     const { trip } = useDriverTrip()
 
+    // Un turno eliminado o reasignado a otro conductor responde 404: se informa sin tratarlo como error,
+    // ya que se puede llegar a él desde un aviso anterior (NTF-02).
     const shift = useApiData(
-        ({ signal }) => api.get(`/driver/shifts/${shiftId}`, { signal }).then((response) => response.data),
+        ({ signal }) =>
+            api
+                .get(`/driver/shifts/${shiftId}`, { signal })
+                .then((response) => response.data)
+                .catch((error) => {
+                    if (error.status === 404) return { missing: true }
+                    throw error
+                }),
         [shiftId]
     )
     const reload = shift.reload
@@ -70,6 +74,21 @@ function ShiftDetailContent() {
             <Screen>
                 {header}
                 <Loader label="Cargando el turno" />
+            </Screen>
+        )
+    }
+
+    if (data?.missing) {
+        return (
+            <Screen>
+                {header}
+                <EmptyState
+                    icon="calendar-clear-outline"
+                    title="Este turno ya no está asignado"
+                    description="El administrador lo eliminó o lo asignó a otro conductor. Revisa tus turnos vigentes."
+                    actionLabel="Ver mis turnos"
+                    onAction={() => router.replace("/conductor/turnos")}
+                />
             </Screen>
         )
     }
@@ -108,14 +127,7 @@ function ShiftDetailContent() {
 
             <ShiftDetailActions shift={data} tripInProgress={Boolean(trip)} />
 
-            <Card>
-                <AppText variant="subtitle">Cumplimiento</AppText>
-                <ComplianceRow title="Inicio del turno" result={compliance.start} />
-                <ComplianceRow title="Término del turno" result={compliance.end} />
-                <AppText variant="caption" tone="muted">
-                    {`Se considera a tiempo con hasta ${compliance.toleranceMinutes} min de diferencia respecto de lo planificado.`}
-                </AppText>
-            </Card>
+            <ShiftComplianceCard compliance={compliance} />
 
             {showStartJustification && (
                 <JustificationCard
@@ -136,19 +148,9 @@ function ShiftDetailContent() {
                 />
             )}
 
-            <Card>
-                <View style={styles.cardHeader}>
-                    <AppText variant="subtitle">Viajes del turno</AppText>
-                    <AppText variant="caption" tone="muted">
-                        {`${compliance.performedTrips} de ${compliance.plannedTrips} realizados`}
-                    </AppText>
-                </View>
-                {data.plannedTrips.map((plannedTrip) => (
-                    <PlannedTripRow key={plannedTrip.id} plannedTrip={plannedTrip} />
-                ))}
-            </Card>
+            <ShiftTripsCard shift={data} />
 
-            <VehicleCard shift={data} />
+            <ShiftVehicleCard shift={data} />
 
             <Card>
                 <AppText variant="subtitle">Incidencias del turno</AppText>
@@ -214,41 +216,6 @@ function ShiftDetailActions({ shift, tripInProgress }) {
                     Finaliza el viaje en curso para terminar el turno.
                 </AppText>
             )}
-        </View>
-    )
-}
-
-// Hora planificada frente a la registrada, con el resultado y la diferencia en minutos.
-function ComplianceRow({ title, result }) {
-    const { colors, radius } = useTheme()
-    const difference = formatDifference(result.differenceMinutes)
-
-    return (
-        <View style={[styles.compliance, { backgroundColor: colors.surfaceAlt, borderRadius: radius.md }]}>
-            <View style={styles.cardHeader}>
-                <AppText variant="label">{title}</AppText>
-                <Badge label={result.statusLabel} tone={complianceTone(result.status)} />
-            </View>
-            <View style={styles.times}>
-                <TimeValue label="Planificado" value={formatTime(result.plannedAt)} />
-                <TimeValue label="Registrado" value={result.actualAt ? formatTime(result.actualAt) : "Sin registro"} />
-            </View>
-            {difference && (
-                <AppText variant="caption" tone="soft">
-                    {difference}
-                </AppText>
-            )}
-        </View>
-    )
-}
-
-function TimeValue({ label, value }) {
-    return (
-        <View style={styles.flex}>
-            <AppText variant="caption" tone="muted">
-                {label}
-            </AppText>
-            <AppText variant="label">{value}</AppText>
         </View>
     )
 }
@@ -340,91 +307,6 @@ function JustificationCard({ shiftId, type, result, onSaved }) {
                 </>
             )}
         </Card>
-    )
-}
-
-function PlannedTripRow({ plannedTrip }) {
-    const { colors, radius } = useTheme()
-    const { line, route, trip, compliance } = plannedTrip
-    const difference = compliance && trip ? formatDifference(compliance.differenceMinutes) : null
-
-    return (
-        <View style={[styles.compliance, { backgroundColor: colors.surfaceAlt, borderRadius: radius.md }]}>
-            <View style={styles.row}>
-                <LineBadge code={line.code} color={line.color} />
-                <View style={styles.flex}>
-                    <AppText variant="label">{`Viaje ${plannedTrip.position} · ${route.directionLabel}`}</AppText>
-                    <AppText variant="caption" tone="muted" numberOfLines={1}>
-                        {route.name}
-                    </AppText>
-                </View>
-                {compliance && <Badge label={compliance.statusLabel} tone={complianceTone(compliance.status)} />}
-            </View>
-            <View style={styles.times}>
-                <TimeValue label="Planificado" value={formatTimeRange(plannedTrip.plannedStartAt, plannedTrip.plannedEndAt)} />
-                <TimeValue
-                    label="Realizado"
-                    value={trip ? (trip.endedAt ? formatTimeRange(trip.startedAt, trip.endedAt) : `Desde las ${formatTime(trip.startedAt)}`) : "—"}
-                />
-            </View>
-            {difference && (
-                <AppText variant="caption" tone="soft">
-                    {`Inicio: ${difference.charAt(0).toLowerCase()}${difference.slice(1)}`}
-                </AppText>
-            )}
-        </View>
-    )
-}
-
-// Estado del vehículo al recibirlo y al entregarlo, y la bitácora de cambios informados en el turno.
-function VehicleCard({ shift }) {
-    const { vehicle, vehicleReception, vehicleDelivery, vehicleReports } = shift
-
-    return (
-        <Card>
-            <AppText variant="subtitle">Vehículo</AppText>
-            <Fact icon="bus-outline" label="Estado actual" value={`${vehicle.code} · Patente ${vehicle.plate}`}>
-                <Badge label={vehicle.statusLabel} tone={vehicleStatusTone(vehicle.status)} />
-            </Fact>
-            <VehicleReportFact icon="log-in-outline" label="Al recibirlo" report={vehicleReception} />
-            <VehicleReportFact icon="log-out-outline" label="Al entregarlo" report={vehicleDelivery} />
-
-            {vehicleReports.length > 0 && (
-                <View style={styles.logs}>
-                    <AppText variant="overline" tone="muted">
-                        Bitácora del turno
-                    </AppText>
-                    {vehicleReports.map((report) => (
-                        <View key={report.id} style={styles.log}>
-                            <AppText variant="caption" tone="muted">
-                                {`${formatTime(report.reportedAt)} · ${report.sourceLabel}`}
-                            </AppText>
-                            <AppText variant="label">{report.statusLabel}</AppText>
-                            {report.notes && (
-                                <AppText variant="caption" tone="soft">
-                                    {report.notes}
-                                </AppText>
-                            )}
-                        </View>
-                    ))}
-                </View>
-            )}
-        </Card>
-    )
-}
-
-function VehicleReportFact({ icon, label, report }) {
-    if (!report) return <Fact icon={icon} label={label} value="Sin informar" />
-
-    return (
-        <Fact icon={icon} label={label}>
-            <Badge label={report.statusLabel} tone={vehicleStatusTone(report.status)} />
-            {report.notes && (
-                <AppText variant="caption" tone="soft">
-                    {report.notes}
-                </AppText>
-            )}
-        </Fact>
     )
 }
 

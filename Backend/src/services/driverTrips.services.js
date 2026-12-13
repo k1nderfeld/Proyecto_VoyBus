@@ -126,6 +126,10 @@ class DriverTripsService {
             })
         }
 
+        if (!vehicle.enabled) {
+            throw new HttpError(409, `El vehículo ${vehicle.code} está deshabilitado. Comunícate con el administrador.`)
+        }
+
         if (!vehicleStatusesForTrips.includes(vehicle.status)) {
             const statusLabel = (vehicleStatusLabels[vehicle.status] ?? vehicle.status).toLowerCase()
             throw new HttpError(409, `El vehículo ${vehicle.code} no puede iniciar viajes porque está ${statusLabel}.`)

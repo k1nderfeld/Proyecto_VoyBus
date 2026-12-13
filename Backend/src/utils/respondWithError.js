@@ -13,6 +13,8 @@ const respondWithError = (res, error, message) => {
         })
     }
 
+    console.error(`[Error] ${res.req?.method} ${res.req?.originalUrl}:`, error)
+
     return res.status(500).json({
         success: false,
         message

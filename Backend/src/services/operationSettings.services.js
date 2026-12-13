@@ -10,6 +10,15 @@ class OperationSettingsService {
 
         return Number.isFinite(value) && value >= 0 ? value : operationConfig.defaultDelayToleranceMinutes
     }
+
+    async setDelayToleranceMinutes(minutes) {
+        await OperationSetting.upsert({
+            key: OperationSetting.KEYS.delayToleranceMinutes,
+            value: String(minutes)
+        })
+
+        return minutes
+    }
 }
 
 module.exports = new OperationSettingsService()

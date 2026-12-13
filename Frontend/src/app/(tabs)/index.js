@@ -6,12 +6,14 @@ import { Button } from "../../components/Button"
 import { Card } from "../../components/Card"
 import { LineBadge } from "../../components/LineBadge"
 import { LineCard } from "../../components/LineCard"
+import { NotificationBell } from "../../components/NotificationBell"
 import { Logo } from "../../components/Logo"
 import { Screen } from "../../components/Screen"
 import { Loader, Notice } from "../../components/States"
 import { useAuth } from "../../context/AuthContext"
 import { useDriverTrip } from "../../context/DriverTripContext"
 import { useFavorites } from "../../context/FavoritesContext"
+import { usePassengerTrip } from "../../context/PassengerTripContext"
 import { useTheme } from "../../context/ThemeContext"
 import { useApiData } from "../../hooks/useApiData"
 import { api } from "../../api/client"
@@ -55,7 +57,10 @@ export default function HomeScreen() {
 
     return (
         <Screen refreshing={preview.loading && Boolean(preview.data)} onRefresh={preview.reload}>
-            <Logo size={34} />
+            <View style={styles.topBar}>
+                <Logo size={34} />
+                <NotificationBell />
+            </View>
 
             <View style={styles.intro}>
                 <AppText variant="overline" tone="primary">
@@ -68,6 +73,7 @@ export default function HomeScreen() {
             </View>
 
             {isDriver && <DriverShortcut />}
+            {!isDriver && <PassengerTripShortcut />}
 
             {shortcuts.map((shortcut) => (
                 <Card key={shortcut.href} onPress={() => router.push(shortcut.href)} accessibilityLabel={shortcut.title}>
@@ -197,6 +203,54 @@ function DriverShortcut() {
     )
 }
 
+// Acceso del pasajero, con cuenta o invitado, a la vinculación con un vehículo o a su viaje (VIA-01).
+function PassengerTripShortcut() {
+    const { colors } = useTheme()
+    const { enabled, link } = usePassengerTrip()
+
+    if (!enabled) return null
+
+    const content = link
+        ? {
+            href: "/viaje",
+            icon: "navigate",
+            overline: "Viaje en curso",
+            title: `Línea ${link.trip.line.code} · ${link.trip.route.directionLabel}`,
+            description: `Vas en el vehículo ${link.trip.vehicle.code}.`
+        }
+        : {
+            href: "/viaje/vincular",
+            icon: "qr-code",
+            overline: "¿Vas en un bus?",
+            title: "Vincúlate a tu vehículo",
+            description: "Escanea el código QR del bus para elegir dónde bajarte y avisarle al conductor."
+        }
+
+    return (
+        <Card
+            onPress={() => router.push(content.href)}
+            accessibilityLabel={content.title}
+            style={{ backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }}
+        >
+            <View style={styles.shortcut}>
+                <View style={[styles.shortcutIcon, { backgroundColor: colors.primary }]}>
+                    <Ionicons name={content.icon} size={22} color={colors.onPrimary} />
+                </View>
+                <View style={styles.flex}>
+                    <AppText variant="overline" tone="primary">
+                        {content.overline}
+                    </AppText>
+                    <AppText variant="subtitle">{content.title}</AppText>
+                    <AppText variant="caption" tone="soft">
+                        {content.description}
+                    </AppText>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={colors.primary} />
+            </View>
+        </Card>
+    )
+}
+
 function FavoriteChip({ label, leading, onPress, accessibilityLabel }) {
     const { colors, radius } = useTheme()
 
@@ -224,6 +278,11 @@ function FavoriteChip({ label, leading, onPress, accessibilityLabel }) {
 }
 
 const styles = StyleSheet.create({
+    topBar: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between"
+    },
     intro: {
         gap: 6,
         marginTop: 8
