@@ -49,7 +49,14 @@
         "expo-image-picker",
         {
           "photosPermission": "VoyBus usa tus fotos solo para que elijas tu foto de perfil.",
-          "cameraPermission": "VoyBus usa la cámara solo para que tomes tu foto de perfil."
+          "cameraPermission": "VoyBus usa la cámara para escanear el código QR del vehículo y para que tomes tu foto de perfil."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "VoyBus usa la cámara para escanear el código QR del vehículo y para que tomes tu foto de perfil.",
+          "recordAudioAndroid": false
         }
       ],
       [

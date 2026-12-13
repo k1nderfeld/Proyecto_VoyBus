@@ -71,7 +71,7 @@ npx expo start -c
 | Pasajero | `pasajero@voybus.cl` | `Demo123!` | Pasajero, con 6 viajes en su historial |
 | Conductor | `conductor@voybus.cl` | `Demo123!` | Conductor de BUS002, con turnos asignados |
 
-Los otros nueve vehículos en circulación los conducen `conductor01@voybus.cl` y `conductor03@voybus.cl` a `conductor10@voybus.cl`, con la misma contraseña. No aparecen en el login de la app.
+Los otros nueve vehículos en circulación los conducen `conductor01@voybus.cl` y `conductor03@voybus.cl` a `conductor10@voybus.cl`, con la misma contraseña. No aparecen en el login de la app. Cada conductor tiene su identificador (ADM-02): `CON-002` el conductor demo y `CON-001`, `CON-003` a `CON-010` los de la flota, según el número de su correo. Si la base se creó antes, `npm run seed` se los asigna sin modificar lo demás.
 
 La contraseña de las cuentas demo se puede cambiar con `SEED_DEMO_PASSWORD` en `Backend/.env` (antes de ejecutar el seed). Si la contraseña tiene `#`, escríbela entre comillas (`SEED_DEMO_PASSWORD="Clave#123"`): sin comillas, en un `.env` el `#` inicia un comentario y la clave queda cortada. Las cuentas demo ya están verificadas.
 
@@ -94,10 +94,24 @@ En modo desarrollo, la pantalla de inicio de sesión muestra las cuentas demo de
 7. **Preferencias:** elige el tema *Oscuro*: la app cambia al instante y la elección queda guardada en la cuenta.
 8. **Seguridad:** cambia la contraseña (las demás sesiones de la cuenta se cierran) o activa la verificación en dos pasos y vuelve a iniciar sesión.
 9. **Recuperar contraseña:** sin SMTP configurado no llega el correo. Con SMTP, abre el enlace del correo o pega el enlace o el código en la app.
-10. **Conductor (VEH-01):** con la cuenta del conductor no aparecen Favoritos ni Historial, y se agrega la pestaña *Turno* con el vehículo, el horario y los viajes del turno vigente. El primer viaje ya está en curso: ábrelo desde *Inicio* o *Turno* para ver el mapa, el próximo paradero y el estado de la ubicación. Al moverte, el avance se actualiza. Finaliza el viaje e inicia el siguiente con *Iniciar viaje*: la app pide el permiso de ubicación y, si se niega, explica que hay que habilitarlo.
-11. **Alertas de parada (VEH-02):** con el viaje del conductor abierto, la tarjeta *Paradas solicitadas* muestra La Portada con la solicitud del pasajero demo. Desde otro dispositivo o navegador, vincúlate a BUS002 como invitado y solicita una parada: en pocos segundos el teléfono del conductor suena, vibra y muestra un aviso con el paradero, que se oculta solo. Si el conductor está en otra pantalla, recibe un aviso breve. Una nueva solicitud para el mismo paradero aumenta su contador, y los paraderos superados salen de la lista.
-12. **Turnos, vehículo e incidencias (VEH-03):** en *Turno → Acciones del turno*, informa una incidencia del vehículo y marca que quedó fuera de servicio: la pestaña avisa que no se pueden iniciar viajes nuevos. Finaliza el viaje en curso y termina el turno informando el estado en que entregas el vehículo; como termina antes de lo planificado, la app abre el detalle para justificarlo. En *Mis turnos → Anteriores*, el turno de ayer muestra el inicio con atraso, el término anticipado, cada viaje frente a su horario y la incidencia del turno. El turno del día siguiente se puede iniciar desde una hora antes de su inicio, informando el estado en que recibes el vehículo.
-13. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
+10. **Vincularse a un vehículo (VIA-01):** en *Inicio*, toca *Vincúlate a tu vehículo*. En *Ingresar código*, escribe `BUS003` y toca *Buscar vehículo*: la app muestra el vehículo, la línea y el sentido para que confirmes. Un código que no existe o un vehículo sin viaje en curso muestran el motivo sin vincularte. Ya vinculado, *Mi viaje* muestra el vehículo y su última ubicación, e *Inicio* lleva directo a él; para cambiar de vehículo primero hay que terminar la vinculación. Funciona también sin iniciar sesión (como invitado, la vinculación queda guardada en el teléfono). Si el conductor finaliza el viaje, *Mi viaje* lo informa en pocos segundos. Para probar el escáner, muestra en otra pantalla un código QR que contenga solo el texto `BUS003` y apúntalo desde *Escanear QR*; también se acepta el enlace `voybus://viaje/vincular?codigo=BUS003`, que abre la app en esta pantalla (en una build instalada, no en Expo Go).
+11. **Conductor (VEH-01):** con la cuenta del conductor no aparecen Favoritos ni Historial, y se agrega la pestaña *Turno* con el vehículo, el horario y los viajes del turno vigente. El primer viaje ya está en curso: ábrelo desde *Inicio* o *Turno* para ver el mapa, el próximo paradero y el estado de la ubicación. Al moverte, el avance se actualiza. Finaliza el viaje e inicia el siguiente con *Iniciar viaje*: la app pide el permiso de ubicación y, si se niega, explica que hay que habilitarlo.
+12. **Alertas de parada (VEH-02):** con el viaje del conductor abierto, la tarjeta *Paradas solicitadas* muestra La Portada con la solicitud del pasajero demo. Desde otro dispositivo o navegador, vincúlate a BUS002 como invitado y solicita una parada: en pocos segundos el teléfono del conductor suena, vibra y muestra un aviso con el paradero, que se oculta solo. Si el conductor está en otra pantalla, recibe un aviso breve. Una nueva solicitud para el mismo paradero aumenta su contador, y los paraderos superados salen de la lista.
+13. **Turnos, vehículo e incidencias (VEH-03):** en *Turno → Acciones del turno*, informa una incidencia del vehículo y marca que quedó fuera de servicio: la pestaña avisa que no se pueden iniciar viajes nuevos. Finaliza el viaje en curso y termina el turno informando el estado en que entregas el vehículo; como termina antes de lo planificado, la app abre el detalle para justificarlo. En *Mis turnos → Anteriores*, el turno de ayer muestra el inicio con atraso, el término anticipado, cada viaje frente a su horario y la incidencia del turno. El turno del día siguiente se puede iniciar desde una hora antes de su inicio, informando el estado en que recibes el vehículo.
+14. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
+
+## API del viaje del pasajero
+
+Las rutas de `/api/trips` no requieren sesión: el pasajero con cuenta envía su token (`Authorization: Bearer <token>`) y el invitado envía el `guestToken` que recibe al vincularse (en el cuerpo o como parámetro `?guestToken=`). Las cuentas de conductor y administrador no pueden vincularse.
+
+### Vinculación con un vehículo (VIA-01)
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/trips/vehicles/:code` | Vehículo, línea y sentido del viaje en curso, para confirmar antes de vincularse. 404 si el código no existe y 409 si el vehículo no tiene un viaje activo. |
+| POST | `/api/trips/links` | Vincularse: `{ "code": "BUS003", "method": "qr" \| "manual" }`. Devuelve la vinculación y, para invitados, el `guestToken`. |
+| GET | `/api/trips/links/active` | Vinculación activa, o `null` si no hay o si el viaje del vehículo terminó. |
+| DELETE | `/api/trips/links/active` | Terminar la vinculación. |
 
 ## API del conductor
 

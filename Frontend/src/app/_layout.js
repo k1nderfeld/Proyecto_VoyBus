@@ -17,6 +17,7 @@ import { ToastProvider } from "../context/ToastContext"
 import { AuthProvider, useAuth } from "../context/AuthContext"
 import { FavoritesProvider } from "../context/FavoritesContext"
 import { DriverTripProvider } from "../context/DriverTripContext"
+import { PassengerTripProvider } from "../context/PassengerTripContext"
 import { StopAlertsProvider } from "../context/StopAlertsContext"
 import { api } from "../api/client"
 
@@ -42,9 +43,11 @@ export default function RootLayout() {
                     <AuthProvider>
                         <FavoritesProvider>
                             <DriverTripProvider>
-                                <StopAlertsProvider>
-                                    <AppStack />
-                                </StopAlertsProvider>
+                                <PassengerTripProvider>
+                                    <StopAlertsProvider>
+                                        <AppStack />
+                                    </StopAlertsProvider>
+                                </PassengerTripProvider>
                             </DriverTripProvider>
                         </FavoritesProvider>
                     </AuthProvider>
