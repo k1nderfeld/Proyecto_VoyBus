@@ -1,28 +1,66 @@
 import { useCallback, useRef, useState } from "react"
 import { StyleSheet, View } from "react-native"
 import { router, useFocusEffect } from "expo-router"
+import { api, queryString } from "../../api/client"
 import { AppText } from "../../components/AppText"
 import { Button } from "../../components/Button"
 import { Fact } from "../../components/Fact"
 import { Screen } from "../../components/Screen"
 import { ScreenHeader } from "../../components/ScreenHeader"
 import { EmptyState, Loader, Notice } from "../../components/States"
+import { StopRequestCard } from "../../components/StopRequestCard"
 import { TripVehicleCard } from "../../components/TripVehicleCard"
 import { useAuth } from "../../context/AuthContext"
 import { usePassengerTrip } from "../../context/PassengerTripContext"
 import { useToast } from "../../context/ToastContext"
+import { usePolledData } from "../../hooks/usePolledData"
 import { confirmAction } from "../../lib/confirm"
 import { formatRelative, formatTime, methodLabel } from "../../lib/format"
 
+// Cada cuánto se consulta la solicitud de parada pendiente mientras la pantalla está abierta.
+const STOP_REQUEST_REFRESH_MS = 20000
+
 // Viaje del pasajero (VIA-01): el vehículo al que está vinculado, su línea y su sentido. La vinculación
-// termina cuando el pasajero se desvincula o cuando el vehículo finaliza su viaje.
+// termina cuando el pasajero se desvincula o cuando el vehículo finaliza su viaje. Desde aquí elige su
+// paradero de destino y gestiona su solicitud de parada (VIA-02).
 export default function PassengerTripScreen() {
     const { user } = useAuth()
     const toast = useToast()
-    const { enabled, loading, link, endedLink, error, refresh, unlink, dismissEnded } = usePassengerTrip()
+    const {
+        enabled,
+        loading,
+        link,
+        endedLink,
+        error,
+        guestParams,
+        refresh,
+        unlink,
+        cancelStopRequest,
+        dismissEnded
+    } = usePassengerTrip()
     const [refreshing, setRefreshing] = useState(false)
     const [unlinking, setUnlinking] = useState(false)
+    const [cancelling, setCancelling] = useState(false)
     const firstFocus = useRef(true)
+    const linkId = link?.id ?? null
+
+    // Solicitud de parada pendiente (VIA-02); sin vinculación no se consulta.
+    const stopRequest = usePolledData(
+        ({ signal }) =>
+            linkId
+                ? api
+                    .get(`/trips/links/active/stop-requests${queryString(guestParams)}`, { signal })
+                    .then((response) => response.data)
+                    .catch((requestError) => {
+                        // 404: la vinculación terminó (por ejemplo, el vehículo finalizó su viaje).
+                        if (requestError.status === 404) refresh()
+                        throw requestError
+                    })
+                : null,
+        STOP_REQUEST_REFRESH_MS,
+        [linkId]
+    )
+    const reloadStopRequest = stopRequest.reload
 
     // Al volver a la pantalla se revisa si el viaje del vehículo sigue en curso.
     useFocusEffect(
@@ -32,13 +70,38 @@ export default function PassengerTripScreen() {
                 return
             }
             refresh()
-        }, [refresh])
+            reloadStopRequest()
+        }, [refresh, reloadStopRequest])
     )
 
     const pullToRefresh = async () => {
         setRefreshing(true)
+        reloadStopRequest()
         await refresh()
         setRefreshing(false)
+    }
+
+    const cancelRequest = async () => {
+        const confirmed = await confirmAction({
+            title: "Cancelar solicitud",
+            message: `El conductor dejará de ver tu aviso para bajar en ${stopRequest.data.stop.name}.`,
+            confirmLabel: "Cancelar solicitud",
+            destructive: true
+        })
+
+        if (!confirmed) return
+
+        setCancelling(true)
+
+        try {
+            const response = await cancelStopRequest()
+            toast.success(response.message)
+        } catch (requestError) {
+            toast.error(requestError.message)
+        } finally {
+            setCancelling(false)
+            reloadStopRequest()
+        }
     }
 
     const finishLink = async () => {
@@ -129,6 +192,21 @@ export default function PassengerTripScreen() {
                 <Notice tone="warning" title="Sin conexión">
                     No pudimos actualizar tu viaje. Te mostramos la última información conocida.
                 </Notice>
+            )}
+
+            {stopRequest.loading ? (
+                <Loader label="Revisando tu solicitud de parada" />
+            ) : stopRequest.error && !stopRequest.data ? (
+                <Notice tone="warning" title="No pudimos revisar tu solicitud de parada">
+                    {stopRequest.error}
+                </Notice>
+            ) : (
+                <StopRequestCard
+                    request={stopRequest.data}
+                    onChoose={() => router.push("/viaje/destino")}
+                    onCancel={cancelRequest}
+                    cancelling={cancelling}
+                />
             )}
 
             <TripVehicleCard vehicle={trip.vehicle} line={trip.line} route={trip.route}>
