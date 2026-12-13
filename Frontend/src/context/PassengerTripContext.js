@@ -150,6 +150,17 @@ export function PassengerTripProvider({ children }) {
         }
     }, [guestParams])
 
+    // Solicitud de parada (VIA-02). El backend reemplaza la solicitud pendiente si se elige otro paradero.
+    const requestStop = useCallback(
+        (stopId) => api.post("/trips/links/active/stop-requests", { stopId, ...guestParams }),
+        [guestParams]
+    )
+
+    const cancelStopRequest = useCallback(
+        () => api.delete(`/trips/links/active/stop-requests${queryString(guestParams)}`),
+        [guestParams]
+    )
+
     const dismissEnded = useCallback(() => setEndedLink(null), [])
 
     const value = useMemo(
@@ -164,9 +175,25 @@ export function PassengerTripProvider({ children }) {
             preview,
             linkVehicle,
             unlink,
+            requestStop,
+            cancelStopRequest,
             dismissEnded
         }),
-        [enabled, loading, link, endedLink, current, guestParams, refresh, preview, linkVehicle, unlink, dismissEnded]
+        [
+            enabled,
+            loading,
+            link,
+            endedLink,
+            current,
+            guestParams,
+            refresh,
+            preview,
+            linkVehicle,
+            unlink,
+            requestStop,
+            cancelStopRequest,
+            dismissEnded
+        ]
     )
 
     return <PassengerTripContext.Provider value={value}>{children}</PassengerTripContext.Provider>
