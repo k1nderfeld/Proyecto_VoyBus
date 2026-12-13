@@ -19,16 +19,19 @@ const vehicles = [
 
 // Conductores de la flota, sin botón en el login. Usan la misma contraseña de las cuentas demo.
 // Un conductor no puede tener dos viajes en curso (VEH-01), por eso cada viaje activo tiene el suyo.
+// Identificador de conductor (ADM-02) del conductor demo. Los de la flota siguen la numeración de su correo.
+const DEMO_DRIVER_CODE = "CON-002"
+
 const fleetDrivers = [
-    { email: "conductor01@voybus.cl", name: "Carlos Rojas" },
-    { email: "conductor03@voybus.cl", name: "Marcela Soto" },
-    { email: "conductor04@voybus.cl", name: "Jorge Muñoz" },
-    { email: "conductor05@voybus.cl", name: "Patricia Díaz" },
-    { email: "conductor06@voybus.cl", name: "Luis Contreras" },
-    { email: "conductor07@voybus.cl", name: "Andrea Silva" },
-    { email: "conductor08@voybus.cl", name: "Ricardo Morales" },
-    { email: "conductor09@voybus.cl", name: "Camila Torres" },
-    { email: "conductor10@voybus.cl", name: "Héctor Fuentes" }
+    { email: "conductor01@voybus.cl", name: "Carlos Rojas", driverCode: "CON-001" },
+    { email: "conductor03@voybus.cl", name: "Marcela Soto", driverCode: "CON-003" },
+    { email: "conductor04@voybus.cl", name: "Jorge Muñoz", driverCode: "CON-004" },
+    { email: "conductor05@voybus.cl", name: "Patricia Díaz", driverCode: "CON-005" },
+    { email: "conductor06@voybus.cl", name: "Luis Contreras", driverCode: "CON-006" },
+    { email: "conductor07@voybus.cl", name: "Andrea Silva", driverCode: "CON-007" },
+    { email: "conductor08@voybus.cl", name: "Ricardo Morales", driverCode: "CON-008" },
+    { email: "conductor09@voybus.cl", name: "Camila Torres", driverCode: "CON-009" },
+    { email: "conductor10@voybus.cl", name: "Héctor Fuentes", driverCode: "CON-010" }
 ]
 
 // "driver" es el correo del conductor. El conductor demo maneja BUS002, el viaje en que va el pasajero demo.
@@ -70,6 +73,11 @@ const at = (daysAgo, hour, minutes = 0) => {
 
 const addMinutes = (date, minutes) => new Date(date.getTime() + minutes * 60000)
 
+// findOrCreate no modifica cuentas existentes; así las bases creadas antes de ADM-02 también reciben el identificador.
+const ensureDriverCode = async (user, driverCode) => {
+    if (!user.driverCode) await user.update({ driverCode })
+}
+
 const seedUsers = async () => {
     const passwordHash = await bcrypt.hash(demoPassword(), 12)
     const users = {}
@@ -79,16 +87,18 @@ const seedUsers = async () => {
             where: { email },
             defaults: { name, email, role, password: passwordHash, acceptedTermsAt: new Date() }
         })
+        if (role === "driver") await ensureDriverCode(user, DEMO_DRIVER_CODE)
         users[key] = user
     }
 
     users.fleetDrivers = []
 
-    for (const { email, name } of fleetDrivers) {
+    for (const { email, name, driverCode } of fleetDrivers) {
         const [user] = await User.findOrCreate({
             where: { email },
-            defaults: { name, email, role: "driver", password: passwordHash, acceptedTermsAt: new Date() }
+            defaults: { name, email, role: "driver", driverCode, password: passwordHash, acceptedTermsAt: new Date() }
         })
+        await ensureDriverCode(user, driverCode)
         users.fleetDrivers.push(user)
     }
 

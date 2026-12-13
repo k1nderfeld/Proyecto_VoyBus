@@ -37,7 +37,8 @@ const DRIVER_STATUSES = ["active", "disabled"]
 const DRIVER_FIELDS = ["name", "driverCode", "email", "phone", "status"]
 const VEHICLE_FIELDS = ["code", "plate", "capacity", "enabled"]
 const DRIVER_CODE_PATTERN = /^[A-Za-z0-9.-]{3,20}$/
-const VEHICLE_CODE_PATTERN = /^[A-Za-z0-9-]{1,10}$/
+// Mismo formato que acepta la vinculación del pasajero (VIA-01): el código se escribe o se lee del QR.
+const VEHICLE_CODE_PATTERN = /^[A-Za-z0-9]{1,10}$/
 const PLATE_PATTERN = /^[A-Z0-9]{4,8}$/
 const PHONE_PATTERN = /^\+?[1-9]\d{7,14}$/
 
@@ -132,7 +133,7 @@ const vehicleCodeRule = ({ optional = false } = {}) =>
         .bail()
         .trim()
         .matches(VEHICLE_CODE_PATTERN)
-        .withMessage("El identificador del vehículo debe tener entre 1 y 10 letras, números o guiones.")
+        .withMessage("El identificador del vehículo debe tener entre 1 y 10 letras o números, sin espacios ni guiones.")
 
 const plateRule = ({ optional = false } = {}) =>
     optionalRule("plate", optional)
