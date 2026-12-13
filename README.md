@@ -103,7 +103,8 @@ En modo desarrollo, la pantalla de inicio de sesión muestra las cuentas demo de
 16. **Turnos, vehículo e incidencias (VEH-03):** en *Turno → Acciones del turno*, informa una incidencia del vehículo y marca que quedó fuera de servicio: la pestaña avisa que no se pueden iniciar viajes nuevos. Finaliza el viaje en curso y termina el turno informando el estado en que entregas el vehículo; como termina antes de lo planificado, la app abre el detalle para justificarlo. En *Mis turnos → Anteriores*, el turno de ayer muestra el inicio con atraso, el término anticipado, cada viaje frente a su horario y la incidencia del turno. El turno del día siguiente se puede iniciar desde una hora antes de su inicio, informando el estado en que recibes el vehículo.
 17. **Avisos del conductor (NTF-02):** con la cuenta del conductor demo, la campana de *Turno* (y de *Inicio* y del viaje en curso) muestra los avisos sin leer. Desde el administrador, asígnale un turno, cambia su horario o vehículo, elimínalo o cambia el estado de su vehículo: en menos de un minuto la app muestra un aviso breve, y en *Avisos* el cambio indica qué información se modificó. También avisa cuando un turno comienza dentro de 30 minutos, cuando otro conductor informa una incidencia en su recorrido y cuando no se recibe su ubicación durante el viaje (sin repetir el aviso mientras el problema continúa). Al tocar un aviso se abre el turno, el viaje en curso o la lista de turnos si el turno ya no le pertenece.
 18. **Conductores y vehículos (ADM-02):** con la cuenta del administrador aparece la pestaña *Panel*, con la cantidad de conductores, vehículos e incidencias abiertas. En *Conductores*, registra uno con el identificador `CON-002`: la app indica que ya existe. Cámbialo, guárdalo y edita sus datos; deshabilítalo y vuelve a habilitarlo. El conductor demo no se puede deshabilitar mientras tiene un turno en curso. En *Vehículos*, registra uno con la patente `EF-GH 34` (se guarda como `EFGH34` y ya existe). Desde el detalle de un vehículo, *Cambiar estado* pide el nuevo estado y el motivo, y el cambio aparece en *Últimos cambios de estado* y en *Ver historial completo* con su fecha, responsable y motivo. En *Observaciones e incidencias*, marca como resuelta la incidencia abierta de BUS002 o vuelve a abrirla, y revisa las observaciones que dejan los conductores al iniciar o terminar un turno.
-19. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
+19. **Turnos y asignaciones (ADM-03):** en *Panel → Turnos y asignaciones*, la lista muestra los turnos de cada día con su conductor, vehículo y cumplimiento; cambia de día con las flechas. Abre el turno de ayer para ver el inicio con atraso, el término anticipado, cada viaje frente a su horario y las justificaciones del conductor. Crea un turno para mañana con el conductor demo en un horario que se cruce con el turno que ya tiene ese día: la app lo indica en el campo del conductor (lo mismo ocurre con un vehículo ocupado). Elige otro conductor y agrega viajes con su línea, sentido y horario; al guardar se ordenan por hora de inicio. Si la hora de término es menor que la de inicio, el turno termina al día siguiente. Los vehículos en mantenimiento o fuera de servicio aparecen en la lista, pero no se pueden elegir. Modifica o elimina el turno mientras no haya comenzado: el conductor recibe un aviso en cada caso. En *Margen de tolerancia*, cambia los minutos con que un inicio o término se considera a tiempo; el cumplimiento de todos los turnos se recalcula.
+20. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
 
 ## API del viaje del pasajero
 
@@ -238,6 +239,23 @@ Todas las rutas de `/api/admin` requieren la sesión de un administrador.
 - No se repiten el identificador ni el contacto de un conductor, ni el identificador ni la patente de un vehículo; el error 409 indica el campo en `field`.
 - `status` del vehículo puede ser `operational`, `operational_with_notes`, `maintenance` u `out_of_service`. Cada cambio queda en el historial con la fecha, el responsable y el motivo (de 5 a 500 caracteres), y avisa al conductor asignado.
 - No se puede deshabilitar un conductor ni un vehículo con un turno o viaje en curso.
+
+### Turnos y asignaciones (ADM-03)
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/api/admin/shifts` | Turnos en orden de inicio (`from`, `to`, `driverId`, `vehicleId`, `status=planned\|in_progress\|finished`, `page`, `limit`), con su cumplimiento y la tolerancia vigente |
+| POST | `/api/admin/shifts` | Crea un turno: `{ driverId, vehicleId, plannedStartAt, plannedEndAt, trips: [{ routeId, plannedStartAt, plannedEndAt? }] }` |
+| GET | `/api/admin/shifts/:id` | Detalle: viajes planificados y realizados, cumplimiento, justificaciones, bitácora del vehículo e incidencias; `editable` indica si aún se puede modificar |
+| PATCH | `/api/admin/shifts/:id` | Modifica un turno que aún no comienza (solo los campos enviados; `trips` reemplaza todos los viajes) |
+| DELETE | `/api/admin/shifts/:id` | Elimina un turno que aún no comienza |
+| GET | `/api/admin/settings/operation` | Margen de tolerancia para identificar atrasos |
+| PUT | `/api/admin/settings/operation` | Cambia el margen: `{ delayToleranceMinutes }` (de 0 a 120) |
+
+- Un conductor o un vehículo no puede tener turnos con horarios superpuestos; el error 409 indica el campo en `field` (`driverId` o `vehicleId`).
+- Solo se asignan conductores habilitados y vehículos habilitados en estado operativo, con o sin observaciones.
+- Un turno dura como máximo 16 horas y tiene entre 1 y 30 viajes, que deben comenzar dentro de su horario y en orden; un error en un viaje indica su posición en `position`.
+- Crear, modificar o eliminar un turno avisa al conductor (NTF-02).
 
 ## Comandos útiles
 
