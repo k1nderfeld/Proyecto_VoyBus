@@ -21,14 +21,10 @@ class Server {
             vehicles: "/api/vehicles",
             trips: "/api/trips",
             driver: "/api/driver",
-<<<<<<< HEAD
-            admin: "/api/admin"
-=======
             admin: "/api/admin",
             notifications: "/api/notifications",
             driverNotifications: "/api/driver/notifications",
             adminNotifications: "/api/admin/notifications"
->>>>>>> origin/Develop
         }
 
         this.middlewares()
@@ -52,20 +48,17 @@ class Server {
         this.app.use(this.paths.trips, require("./routes/trips.routes"))
         this.app.use(this.paths.driverNotifications, require("./routes/driverNotifications.routes"))
         this.app.use(this.paths.driver, require("./routes/driver.routes"))
-<<<<<<< HEAD
-        this.app.use(this.paths.admin, require("./routes/adminNetwork.routes"))
-=======
         this.app.use(this.paths.adminNotifications, require("./routes/adminNotifications.routes"))
         this.app.use(this.paths.admin, require("./routes/adminFleet.routes"))
         this.app.use(this.paths.admin, require("./routes/adminShifts.routes"))
         this.app.use(this.paths.admin, require("./routes/adminMonitoring.routes"))
+        this.app.use(this.paths.admin, require("./routes/adminNetwork.routes"))
         this.app.use(this.paths.notifications, require("./routes/notifications.routes"))
     }
 
     errorHandling() {
         this.app.use(notFound)
         this.app.use(errorHandler)
->>>>>>> origin/Develop
     }
 
     async connectDatabase() {
