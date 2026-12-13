@@ -46,3 +46,26 @@ export const vehicleCodeError = (value) => {
 
     return null
 }
+
+/* ------------------------- Seguimiento de la solicitud de parada (VIA-03) ------------------------- */
+
+// Etapas del aviso al conductor, en orden. El texto de cada estado también llega del backend en statusLabel.
+export const STOP_REQUEST_STEPS = [
+    { status: "sent", label: "Enviada", icon: "paper-plane" },
+    { status: "next", label: "Próxima", icon: "flag" },
+    { status: "closed", label: "Cerrada", icon: "checkmark" }
+]
+
+export const stopRequestTone = (status) => ({ sent: "primary", next: "warning", closed: "neutral" }[status] ?? "primary")
+
+export const isPendingRequest = (request) => Boolean(request) && request.status !== "closed"
+
+// Segundos sin ubicaciones nuevas del vehículo, medidos con la hora del servidor (updatedAt) para no
+// depender del reloj del teléfono. null si el vehículo aún no informa su ubicación.
+export const locationDelaySeconds = (tracking) => {
+    const lastPositionAt = tracking?.trip?.lastPositionAt
+
+    if (!lastPositionAt) return null
+
+    return Math.max(0, (new Date(tracking.updatedAt).getTime() - new Date(lastPositionAt).getTime()) / 1000)
+}
