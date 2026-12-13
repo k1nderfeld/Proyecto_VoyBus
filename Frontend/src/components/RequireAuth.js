@@ -12,24 +12,33 @@ const restrictedSections = {
     driver: {
         title: "Sección para conductores",
         description: "Esta sección está disponible solo para cuentas de conductor."
+    },
+    admin: {
+        title: "Sección para administradores",
+        description: "Esta sección está disponible solo para cuentas de administrador."
     }
 }
 
 // Protege las pantallas de la cuenta: sin sesión lleva a iniciar sesión y vuelve después.
-// Con passengerOnly o driverOnly, las cuentas de otro rol ven un aviso en vez del contenido.
+// Con passengerOnly, driverOnly o adminOnly, las cuentas de otro rol ven un aviso en vez del contenido.
 // fallback es la pantalla a la que vuelve el botón del aviso.
-export function RequireAuth({ passengerOnly = false, driverOnly = false, title, fallback = "/perfil", children }) {
-    const { user, isPassenger, isDriver } = useAuth()
+export function RequireAuth({
+    passengerOnly = false,
+    driverOnly = false,
+    adminOnly = false,
+    title,
+    fallback = "/perfil",
+    children
+}) {
+    const { user, isPassenger, isDriver, isAdmin } = useAuth()
     const pathname = usePathname()
 
     if (!user) return <Redirect href={`/login?next=${encodeURIComponent(pathname)}`} />
 
-    const restriction =
-        passengerOnly && !isPassenger
-            ? restrictedSections.passenger
-            : driverOnly && !isDriver
-                ? restrictedSections.driver
-                : null
+    let restriction = null
+    if (passengerOnly && !isPassenger) restriction = restrictedSections.passenger
+    else if (driverOnly && !isDriver) restriction = restrictedSections.driver
+    else if (adminOnly && !isAdmin) restriction = restrictedSections.admin
 
     if (restriction) {
         return (

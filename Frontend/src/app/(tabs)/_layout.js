@@ -16,6 +16,8 @@ export default function TabsLayout() {
     const hideFavorites = Boolean(user) && user.role !== "passenger"
     // Turno es solo para conductores (VEH-01).
     const showShift = user?.role === "driver"
+    // Panel es solo para administradores (ADM-01 a ADM-04).
+    const showPanel = user?.role === "admin"
 
     return (
         <Tabs
@@ -32,6 +34,10 @@ export default function TabsLayout() {
             <Tabs.Screen
                 name="turno"
                 options={{ title: "Turno", tabBarIcon: tabIcon("briefcase"), href: showShift ? undefined : null }}
+            />
+            <Tabs.Screen
+                name="panel"
+                options={{ title: "Panel", tabBarIcon: tabIcon("grid"), href: showPanel ? undefined : null }}
             />
             <Tabs.Screen name="lineas" options={{ title: "Líneas", tabBarIcon: tabIcon("bus") }} />
             <Tabs.Screen name="paraderos" options={{ title: "Paraderos", tabBarIcon: tabIcon("location") }} />

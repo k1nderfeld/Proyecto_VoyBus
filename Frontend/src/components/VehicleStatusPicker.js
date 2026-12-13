@@ -8,12 +8,14 @@ import { DRIVER_VEHICLE_STATUSES, NOTES_MAX_LENGTH, vehicleStatusNeedsNotes } fr
 const statusIcons = {
     operational: "checkmark-circle",
     operational_with_notes: "alert-circle",
+    maintenance: "construct",
     out_of_service: "close-circle"
 }
 
 const statusColors = {
     operational: "success",
     operational_with_notes: "warning",
+    maintenance: "warning",
     out_of_service: "danger"
 }
 
@@ -21,6 +23,8 @@ const statusColors = {
 // con una incidencia. Salvo "Operativo", pide describir el problema.
 // notesLabel permite cambiar la etiqueta del campo; withNotes=false oculta el campo (la incidencia
 // usa su propia descripción).
+// El administrador (ADM-02) usa options con los cuatro estados y alwaysNotes, porque siempre indica
+// el motivo del cambio.
 export function VehicleStatusPicker({
     value,
     onChange,
@@ -28,15 +32,19 @@ export function VehicleStatusPicker({
     onNotesChange,
     errors = {},
     withNotes = true,
-    notesLabel = "Observaciones"
+    notesLabel = "Observaciones",
+    options = DRIVER_VEHICLE_STATUSES,
+    alwaysNotes = false,
+    notesHint,
+    notesPlaceholder
 }) {
     const { colors, radius } = useTheme()
-    const notesRequired = vehicleStatusNeedsNotes(value)
+    const notesRequired = alwaysNotes || vehicleStatusNeedsNotes(value)
 
     return (
         <View style={styles.wrapper}>
             <View accessibilityRole="radiogroup" accessibilityLabel="Estado del vehículo" style={styles.options}>
-                {DRIVER_VEHICLE_STATUSES.map((option) => {
+                {options.map((option) => {
                     const selected = option.value === value
                     const tone = colors[statusColors[option.value]]
 
@@ -85,8 +93,11 @@ export function VehicleStatusPicker({
                     value={notes}
                     onChangeText={onNotesChange}
                     error={errors.notes}
-                    hint={notesRequired ? "Describe el problema del vehículo." : undefined}
-                    placeholder={notesRequired ? "Por ejemplo: luz de freno trasera quemada" : "Algo que el administrador deba saber"}
+                    hint={notesHint ?? (notesRequired ? "Describe el problema del vehículo." : undefined)}
+                    placeholder={
+                        notesPlaceholder ??
+                        (notesRequired ? "Por ejemplo: luz de freno trasera quemada" : "Algo que el administrador deba saber")
+                    }
                     multiline
                     maxLength={NOTES_MAX_LENGTH}
                 />
