@@ -1,6 +1,7 @@
 const { Router } = require("express")
-const { body } = require("express-validator")
+const { body, param } = require("express-validator")
 const {
+    previewVehicle,
     linkVehicle,
     getActiveLink,
     unlinkVehicle,
@@ -17,7 +18,8 @@ const { singleQueryParam } = require("../utils/queryRules")
 
 const router = Router()
 
-const codeRule = body("code")
+// Se usa en el cuerpo al vincularse y en la ruta al consultar el vehículo antes de confirmar.
+const vehicleCodeRule = (field) => field
     .isString().withMessage("El código del vehículo debe ser texto.")
     .bail()
     .trim()
@@ -25,6 +27,8 @@ const codeRule = body("code")
     .isLength({ max: 10 }).withMessage("El código del vehículo no es válido.")
     .matches(/^[A-Za-z0-9]+$/).withMessage("El código del vehículo solo puede tener letras y números.")
     .customSanitizer((value) => value.toUpperCase())
+
+const codeRule = vehicleCodeRule(body("code"))
 
 const methodRule = body("method")
     .optional()
@@ -46,6 +50,9 @@ const guestTokenBodyRule = body("guestToken")
 
 const guestTokenQueryRule = singleQueryParam("guestToken")
     .isLength({ max: 64 }).withMessage("La vinculación indicada no es válida.")
+
+// Muestra el vehículo, la línea y el sentido para que el pasajero confirme antes de vincularse (VIA-01).
+router.get("/vehicles/:code", [vehicleCodeRule(param("code"))], validateFields, previewVehicle)
 
 router.post("/links", optionalAuthenticate, [codeRule, methodRule, guestTokenBodyRule], validateFields, linkVehicle)
 

@@ -1,6 +1,20 @@
 const tripsService = require("../services/trips.services")
 const respondWithError = require("../utils/respondWithError")
 
+const previewVehicle = async (req, res) => {
+    try {
+        const trip = await tripsService.findActiveTrip(req.params.code)
+
+        return res.json({
+            success: true,
+            message: "Vehículo en viaje obtenido correctamente.",
+            data: tripsService.formatVehiclePreview(trip)
+        })
+    } catch (error) {
+        return respondWithError(res, error, "No se pudo consultar el vehículo. Inténtalo nuevamente.")
+    }
+}
+
 const linkVehicle = async (req, res) => {
     try {
         const result = await tripsService.linkVehicle({
@@ -154,6 +168,7 @@ const cancelStopRequest = async (req, res) => {
 }
 
 module.exports = {
+    previewVehicle,
     linkVehicle,
     getActiveLink,
     unlinkVehicle,
