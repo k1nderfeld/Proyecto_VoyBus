@@ -6,6 +6,7 @@ require("dotenv").config({ quiet: true })
 const db = require("./config/database")
 const uploadsConfig = require("./config/uploads")
 const syncDatabase = require("./utils/syncDatabase")
+const { notFound, errorHandler } = require("./middlewares/errorHandler")
 require("./models")
 
 class Server {
@@ -28,6 +29,7 @@ class Server {
 
         this.middlewares()
         this.routes()
+        this.errorHandling()
     }
 
     middlewares() {
@@ -51,6 +53,11 @@ class Server {
         this.app.use(this.paths.admin, require("./routes/adminShifts.routes"))
         this.app.use(this.paths.admin, require("./routes/adminMonitoring.routes"))
         this.app.use(this.paths.notifications, require("./routes/notifications.routes"))
+    }
+
+    errorHandling() {
+        this.app.use(notFound)
+        this.app.use(errorHandler)
     }
 
     async connectDatabase() {
