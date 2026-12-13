@@ -102,7 +102,8 @@ En modo desarrollo, la pantalla de inicio de sesión muestra las cuentas demo de
 15. **Alertas de parada (VEH-02):** con el viaje del conductor abierto, la tarjeta *Paradas solicitadas* muestra La Portada con la solicitud del pasajero demo. Desde otro dispositivo o navegador, vincúlate a BUS002 como invitado y solicita una parada: en pocos segundos el teléfono del conductor suena, vibra y muestra un aviso con el paradero, que se oculta solo. Si el conductor está en otra pantalla, recibe un aviso breve. Una nueva solicitud para el mismo paradero aumenta su contador, y los paraderos superados salen de la lista.
 16. **Turnos, vehículo e incidencias (VEH-03):** en *Turno → Acciones del turno*, informa una incidencia del vehículo y marca que quedó fuera de servicio: la pestaña avisa que no se pueden iniciar viajes nuevos. Finaliza el viaje en curso y termina el turno informando el estado en que entregas el vehículo; como termina antes de lo planificado, la app abre el detalle para justificarlo. En *Mis turnos → Anteriores*, el turno de ayer muestra el inicio con atraso, el término anticipado, cada viaje frente a su horario y la incidencia del turno. El turno del día siguiente se puede iniciar desde una hora antes de su inicio, informando el estado en que recibes el vehículo.
 17. **Avisos del conductor (NTF-02):** con la cuenta del conductor demo, la campana de *Turno* (y de *Inicio* y del viaje en curso) muestra los avisos sin leer. Desde el administrador, asígnale un turno, cambia su horario o vehículo, elimínalo o cambia el estado de su vehículo: en menos de un minuto la app muestra un aviso breve, y en *Avisos* el cambio indica qué información se modificó. También avisa cuando un turno comienza dentro de 30 minutos, cuando otro conductor informa una incidencia en su recorrido y cuando no se recibe su ubicación durante el viaje (sin repetir el aviso mientras el problema continúa). Al tocar un aviso se abre el turno, el viaje en curso o la lista de turnos si el turno ya no le pertenece.
-18. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
+18. **Conductores y vehículos (ADM-02):** con la cuenta del administrador aparece la pestaña *Panel*, con la cantidad de conductores, vehículos e incidencias abiertas. En *Conductores*, registra uno con el identificador `CON-002`: la app indica que ya existe. Cámbialo, guárdalo y edita sus datos; deshabilítalo y vuelve a habilitarlo. El conductor demo no se puede deshabilitar mientras tiene un turno en curso. En *Vehículos*, registra uno con la patente `EF-GH 34` (se guarda como `EFGH34` y ya existe). Desde el detalle de un vehículo, *Cambiar estado* pide el nuevo estado y el motivo, y el cambio aparece en *Últimos cambios de estado* y en *Ver historial completo* con su fecha, responsable y motivo. En *Observaciones e incidencias*, marca como resuelta la incidencia abierta de BUS002 o vuelve a abrirla, y revisa las observaciones que dejan los conductores al iniciar o terminar un turno.
+19. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
 
 ## API del viaje del pasajero
 
@@ -210,6 +211,34 @@ En la app, el viaje y la ubicación GPS (VEH-01) se usan desde la pestaña *Turn
 
 **Prueba rápida:** consulta `/api/driver/shifts?scope=past`: el turno de ayer muestra un inicio con 12 minutos de atraso y un término anticipado. Justifícalos con `POST /api/driver/shifts/:id/justification`. En el turno vigente, registra una incidencia del vehículo con `vehicleStatus: "out_of_service"`, finaliza el viaje en curso e intenta iniciar el siguiente: no se puede, porque el vehículo está fuera de servicio. Termina el turno informando el estado en que entregas el vehículo.
 
+## API del administrador
+
+Todas las rutas de `/api/admin` requieren la sesión de un administrador.
+
+### Conductores y vehículos (ADM-02)
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/api/admin/drivers` | Conductores (`search`, `status=pending\|active\|disabled`, `page`, `limit`), con sus incidencias abiertas |
+| POST | `/api/admin/drivers` | Registra un conductor: `{ name, driverCode, email?, phone?, password }` (al menos un contacto) |
+| GET | `/api/admin/drivers/:id` | Detalle: turno y viaje en curso e incidencias recientes |
+| PATCH | `/api/admin/drivers/:id` | Edita nombre, identificador o contacto (`""` borra el correo o el teléfono) |
+| POST | `/api/admin/drivers/:id/enable` · `/disable` | Habilita o deshabilita la cuenta; al deshabilitarla se cierran sus sesiones |
+| GET | `/api/admin/vehicles` | Vehículos (`search`, `status`, `enabled=true\|false`), indicando si están en viaje |
+| POST | `/api/admin/vehicles` | Registra un vehículo: `{ code, plate, capacity }` |
+| GET | `/api/admin/vehicles/:id` | Detalle: viaje en curso, incidencias abiertas y últimos cambios de estado |
+| PATCH | `/api/admin/vehicles/:id` | Edita identificador, patente o capacidad |
+| POST | `/api/admin/vehicles/:id/enable` · `/disable` | Habilita o deshabilita el vehículo |
+| PUT | `/api/admin/vehicles/:id/status` | Cambia el estado operativo: `{ status, reason }` |
+| GET | `/api/admin/vehicles/:id/status-history` | Historial de estados (`source=shift_start\|shift_end\|incident\|admin`, `page`, `limit`) |
+| GET | `/api/admin/observations` | Observaciones de los conductores sobre los vehículos (`vehicleId`, `driverId`) |
+| GET | `/api/admin/incidents` | Incidencias (`vehicleId`, `driverId`, `category=vehicle\|route`, `status=open\|resolved`) |
+| PATCH | `/api/admin/incidents/:id` | Marca una incidencia como resuelta o la vuelve a abrir: `{ status }` |
+
+- No se repiten el identificador ni el contacto de un conductor, ni el identificador ni la patente de un vehículo; el error 409 indica el campo en `field`.
+- `status` del vehículo puede ser `operational`, `operational_with_notes`, `maintenance` u `out_of_service`. Cada cambio queda en el historial con la fecha, el responsable y el motivo (de 5 a 500 caracteres), y avisa al conductor asignado.
+- No se puede deshabilitar un conductor ni un vehículo con un turno o viaje en curso.
+
 ## Comandos útiles
 
 | Carpeta | Comando | Para qué |
@@ -230,7 +259,7 @@ Backend/
     controllers/  reciben la petición y arman la respuesta
     middlewares/  autenticación, roles, validación, subida de fotos
     models/       modelos de Sequelize (usuarios, red, viajes, turnos)
-    routes/       rutas de la API (/api/auth, /api/users, /api/lines, /api/stops, /api/vehicles, /api/trips, /api/driver)
+    routes/       rutas de la API (/api/auth, /api/users, /api/lines, /api/stops, /api/vehicles, /api/trips, /api/driver, /api/admin)
     services/     reglas de negocio
     seeders/      datos iniciales
 Frontend/

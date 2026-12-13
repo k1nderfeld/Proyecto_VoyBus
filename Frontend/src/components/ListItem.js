@@ -12,6 +12,7 @@ export function ListItem({ icon, title, description, onPress, disabled = false, 
             onPress={onPress}
             disabled={disabled || !onPress}
             accessibilityRole="button"
+            accessibilityLabel={description ? `${title}. ${description}` : title}
             accessibilityState={{ disabled }}
             style={({ pressed }) => [styles.row, { opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }]}
         >

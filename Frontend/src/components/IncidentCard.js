@@ -13,7 +13,8 @@ const categoryIcons = { vehicle: "bus-outline", route: "map-outline" }
 // Incidencia informada por el conductor (VEH-03): categoría, descripción, fecha, viaje en que ocurrió
 // y, si se informó, el estado en que quedó el vehículo. Queda abierta hasta que el administrador la revise.
 // compact=true la muestra sin tarjeta, para listarla dentro de otra (por ejemplo, el detalle del turno).
-export function IncidentCard({ incident, compact = false }) {
+// En el panel (ADM-02), showDriver agrega quién la informó y children, las acciones del administrador.
+export function IncidentCard({ incident, compact = false, showDriver = false, children }) {
     const { colors, radius } = useTheme()
     const { trip } = incident
 
@@ -27,6 +28,7 @@ export function IncidentCard({ incident, compact = false }) {
                     <AppText variant="label">{`Incidencia del ${incident.categoryLabel.toLowerCase()}`}</AppText>
                     <AppText variant="caption" tone="muted">
                         {`${formatDateTime(incident.reportedAt)} · ${incident.vehicle.code}`}
+                        {showDriver && incident.driver ? ` · ${incident.driver.name}` : ""}
                     </AppText>
                 </View>
                 <Badge label={incident.statusLabel} tone={incidentStatusTone(incident.status)} />
@@ -52,6 +54,8 @@ export function IncidentCard({ incident, compact = false }) {
                     )}
                 </View>
             )}
+
+            {children}
         </>
     )
 
