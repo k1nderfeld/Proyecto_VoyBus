@@ -11,7 +11,7 @@ import { LineBadge } from "../../../components/LineBadge"
 import { RequireAuth } from "../../../components/RequireAuth"
 import { Screen } from "../../../components/Screen"
 import { ScreenHeader } from "../../../components/ScreenHeader"
-import { ErrorState, Loader } from "../../../components/States"
+import { EmptyState, ErrorState, Loader } from "../../../components/States"
 import { TextField } from "../../../components/TextField"
 import { useDriverTrip } from "../../../context/DriverTripContext"
 import { useTheme } from "../../../context/ThemeContext"
@@ -44,8 +44,17 @@ function ShiftDetailContent() {
     const { shiftId } = useLocalSearchParams()
     const { trip } = useDriverTrip()
 
+    // Un turno eliminado o reasignado a otro conductor responde 404: se informa sin tratarlo como error,
+    // ya que se puede llegar a él desde un aviso anterior (NTF-02).
     const shift = useApiData(
-        ({ signal }) => api.get(`/driver/shifts/${shiftId}`, { signal }).then((response) => response.data),
+        ({ signal }) =>
+            api
+                .get(`/driver/shifts/${shiftId}`, { signal })
+                .then((response) => response.data)
+                .catch((error) => {
+                    if (error.status === 404) return { missing: true }
+                    throw error
+                }),
         [shiftId]
     )
     const reload = shift.reload
@@ -70,6 +79,21 @@ function ShiftDetailContent() {
             <Screen>
                 {header}
                 <Loader label="Cargando el turno" />
+            </Screen>
+        )
+    }
+
+    if (data?.missing) {
+        return (
+            <Screen>
+                {header}
+                <EmptyState
+                    icon="calendar-clear-outline"
+                    title="Este turno ya no está asignado"
+                    description="El administrador lo eliminó o lo asignó a otro conductor. Revisa tus turnos vigentes."
+                    actionLabel="Ver mis turnos"
+                    onAction={() => router.replace("/conductor/turnos")}
+                />
             </Screen>
         )
     }

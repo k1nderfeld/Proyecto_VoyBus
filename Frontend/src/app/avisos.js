@@ -11,6 +11,7 @@ import { ScreenHeader } from "../components/ScreenHeader"
 import { Segmented } from "../components/Segmented"
 import { EmptyState, Notice } from "../components/States"
 import { useAuth } from "../context/AuthContext"
+import { useDriverTrip } from "../context/DriverTripContext"
 import { useNotifications } from "../context/NotificationsContext"
 import { usePassengerTrip } from "../context/PassengerTripContext"
 import { useTheme } from "../context/ThemeContext"
@@ -25,9 +26,19 @@ const filters = [
     { value: "unread", label: "Sin leer" }
 ]
 
+// Texto de la lista vacía según quién recibe los avisos.
+const emptyDescriptions = {
+    passenger:
+        "Te avisaremos cuando tu paradero sea el siguiente, si tu viaje termina antes de tu destino, si hay una incidencia en tu recorrido o si se suspende una línea favorita.",
+    driver:
+        "Te avisaremos cuando tu turno esté por comenzar, si cambia tu asignación o el estado de tu vehículo, si hay una incidencia en tu recorrido o si se pierde la ubicación durante el viaje."
+}
+
 // Avisos del pasajero (NTF-01): su paradero de destino es el siguiente, el viaje finalizó antes de su
-// destino, una incidencia afecta su recorrido o una línea favorita está suspendida. Al tocar un aviso se
-// marca como leído y se abre el viaje o la línea relacionada.
+// destino, una incidencia afecta su recorrido o una línea favorita está suspendida.
+// Avisos del conductor (NTF-02): su turno está por comenzar, se le asignó, modificó o quitó un turno,
+// cambió el estado de su vehículo, hay una incidencia en su recorrido o no se recibe su ubicación.
+// Al tocar un aviso se marca como leído y se abre la información relacionada.
 export default function NotificationsScreen() {
     const { user } = useAuth()
     const { available, owner } = useNotifications()
@@ -39,8 +50,8 @@ export default function NotificationsScreen() {
                 {user ? (
                     <EmptyState
                         icon="notifications-outline"
-                        title="Avisos para pasajeros"
-                        description="Esta sección muestra los avisos del viaje y de las líneas favoritas de los pasajeros."
+                        title="Avisos para pasajeros y conductores"
+                        description="Esta sección muestra los avisos del viaje de los pasajeros y de la jornada de los conductores."
                     />
                 ) : (
                     <EmptyState
@@ -64,7 +75,10 @@ function NotificationsContent() {
     const toast = useToast()
     const { user } = useAuth()
     const { link } = usePassengerTrip()
+    const driverTrip = useDriverTrip()
     const notifications = useNotifications()
+    const { audience } = notifications
+    const isDriver = audience === "driver"
     const [filter, setFilter] = useState("all")
     // Avisos marcados como leídos desde esta pantalla, para verlos así sin volver a cargar la lista.
     const [readIds, setReadIds] = useState(() => new Set())
@@ -88,7 +102,8 @@ function NotificationsContent() {
         }, [reloadList])
     )
 
-    const activeTripId = link?.trip.id ?? null
+    const activeTripId = (isDriver ? driverTrip.trip?.id : link?.trip.id) ?? null
+    const targetOf = (notification) => notificationTarget(notification, { audience, activeTripId })
     const { unreadCount } = notifications
     // Llegaron avisos después de cargar la lista (la cantidad sin leer se consulta cada cierto tiempo).
     // Se descuentan los leídos desde esta pantalla que la lista cargada aún muestra como no leídos.
@@ -104,7 +119,7 @@ function NotificationsContent() {
             notifications.markRead(notification.id).catch(() => {})
         }
 
-        const target = notificationTarget(notification, { activeTripId })
+        const target = targetOf(notification)
         if (target) router.push(target)
     }
 
@@ -125,7 +140,7 @@ function NotificationsContent() {
 
     const header = (
         <View style={styles.header}>
-            <ScreenHeader title="Avisos" fallback="/" />
+            <ScreenHeader title="Avisos" fallback={isDriver ? "/turno" : "/"} />
             <View style={styles.intro}>
                 <AppText variant="title" accessibilityRole="header">
                     Tus avisos
@@ -160,7 +175,7 @@ function NotificationsContent() {
                         loading={markingAll}
                     />
                 )}
-                {user && (
+                {user && !isDriver && (
                     <Button
                         title="Elegir qué avisos recibir"
                         variant="ghost"
@@ -182,18 +197,14 @@ function NotificationsContent() {
                     <NotificationCard
                         notification={item}
                         read={item.read || readIds.has(item.id)}
-                        hasTarget={Boolean(notificationTarget(item, { activeTripId }))}
+                        hasTarget={Boolean(targetOf(item))}
                         onPress={() => open(item)}
                     />
                 )}
                 loadingLabel="Cargando tus avisos"
                 emptyIcon="notifications-outline"
                 emptyTitle={filter === "unread" ? "No tienes avisos sin leer" : "Aún no tienes avisos"}
-                emptyDescription={
-                    filter === "unread"
-                        ? "Los avisos nuevos aparecerán aquí."
-                        : "Te avisaremos cuando tu paradero sea el siguiente, si tu viaje termina antes de tu destino, si hay una incidencia en tu recorrido o si se suspende una línea favorita."
-                }
+                emptyDescription={filter === "unread" ? "Los avisos nuevos aparecerán aquí." : emptyDescriptions[audience]}
             />
         </SafeAreaView>
     )
