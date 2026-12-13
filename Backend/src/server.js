@@ -52,6 +52,7 @@ class Server {
         this.app.use(this.paths.admin, require("./routes/adminFleet.routes"))
         this.app.use(this.paths.admin, require("./routes/adminShifts.routes"))
         this.app.use(this.paths.admin, require("./routes/adminMonitoring.routes"))
+        this.app.use(this.paths.admin, require("./routes/adminNetwork.routes"))
         this.app.use(this.paths.notifications, require("./routes/notifications.routes"))
     }
 
