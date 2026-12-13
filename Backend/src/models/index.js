@@ -19,5 +19,6 @@ module.exports = {
     StopRequest: require("./stopRequest"),
     Incident: require("./incident"),
     VehicleStatusLog: require("./vehicleStatusLog"),
-    OperationSetting: require("./operationSetting")
+    OperationSetting: require("./operationSetting"),
+    Notification: require("./notification")
 }
