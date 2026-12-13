@@ -18,6 +18,7 @@ import { AuthProvider, useAuth } from "../context/AuthContext"
 import { FavoritesProvider } from "../context/FavoritesContext"
 import { DriverTripProvider } from "../context/DriverTripContext"
 import { PassengerTripProvider } from "../context/PassengerTripContext"
+import { NotificationsProvider } from "../context/NotificationsContext"
 import { StopAlertsProvider } from "../context/StopAlertsContext"
 import { api } from "../api/client"
 
@@ -44,9 +45,11 @@ export default function RootLayout() {
                         <FavoritesProvider>
                             <DriverTripProvider>
                                 <PassengerTripProvider>
-                                    <StopAlertsProvider>
-                                        <AppStack />
-                                    </StopAlertsProvider>
+                                    <NotificationsProvider>
+                                        <StopAlertsProvider>
+                                            <AppStack />
+                                        </StopAlertsProvider>
+                                    </NotificationsProvider>
                                 </PassengerTripProvider>
                             </DriverTripProvider>
                         </FavoritesProvider>

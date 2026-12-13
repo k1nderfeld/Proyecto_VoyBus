@@ -5,6 +5,7 @@ import { api, queryString } from "../../api/client"
 import { AppText } from "../../components/AppText"
 import { Button } from "../../components/Button"
 import { Fact } from "../../components/Fact"
+import { NotificationBell } from "../../components/NotificationBell"
 import { Screen } from "../../components/Screen"
 import { ScreenHeader } from "../../components/ScreenHeader"
 import { EmptyState, Loader, Notice } from "../../components/States"
@@ -141,7 +142,7 @@ export default function PassengerTripScreen() {
         }
     }
 
-    const header = <ScreenHeader title="Mi viaje" fallback="/" />
+    const header = <ScreenHeader title="Mi viaje" fallback="/" action={<NotificationBell />} />
 
     if (!enabled) {
         return (
