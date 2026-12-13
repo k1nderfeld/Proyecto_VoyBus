@@ -6,6 +6,7 @@ import { Button } from "../../components/Button"
 import { Card } from "../../components/Card"
 import { LineBadge } from "../../components/LineBadge"
 import { LineCard } from "../../components/LineCard"
+import { NotificationBell } from "../../components/NotificationBell"
 import { Logo } from "../../components/Logo"
 import { Screen } from "../../components/Screen"
 import { Loader, Notice } from "../../components/States"
@@ -56,7 +57,10 @@ export default function HomeScreen() {
 
     return (
         <Screen refreshing={preview.loading && Boolean(preview.data)} onRefresh={preview.reload}>
-            <Logo size={34} />
+            <View style={styles.topBar}>
+                <Logo size={34} />
+                <NotificationBell />
+            </View>
 
             <View style={styles.intro}>
                 <AppText variant="overline" tone="primary">
@@ -274,6 +278,11 @@ function FavoriteChip({ label, leading, onPress, accessibilityLabel }) {
 }
 
 const styles = StyleSheet.create({
+    topBar: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between"
+    },
     intro: {
         gap: 6,
         marginTop: 8
