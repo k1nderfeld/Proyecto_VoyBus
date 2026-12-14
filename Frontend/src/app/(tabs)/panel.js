@@ -15,6 +15,7 @@ import { countLabel } from "../../lib/admin"
 // ADM-02: conductores, vehículos, y observaciones e incidencias informadas por los conductores.
 // ADM-03: turnos y asignaciones, y el margen de tolerancia para identificar atrasos.
 // ADM-04: monitoreo de la operación en vivo.
+// ADM-01: líneas, recorridos y paraderos de la red.
 export default function PanelTab() {
     return (
         <RequireAuth adminOnly title="Panel" fallback="/">
@@ -38,13 +39,15 @@ const totalOf = (path, params, signal) =>
 function PanelContent() {
     const summary = useApiData(
         async ({ signal }) => {
-            const [drivers, vehicles, openIncidents, todayShifts, settings, monitoring] = await Promise.all([
+            const [drivers, vehicles, openIncidents, todayShifts, settings, monitoring, lines, stops] = await Promise.all([
                 totalOf("/admin/drivers", {}, signal),
                 totalOf("/admin/vehicles", {}, signal),
                 totalOf("/admin/incidents", { status: "open" }, signal),
                 totalOf("/admin/shifts", todayRange(), signal),
                 api.get("/admin/settings/operation", { signal }).then((response) => response.data),
-                api.get("/admin/monitoring/summary", { signal }).then((response) => response.data)
+                api.get("/admin/monitoring/summary", { signal }).then((response) => response.data),
+                totalOf("/admin/lines", { status: "active" }, signal),
+                totalOf("/admin/stops", { status: "active" }, signal)
             ])
 
             return {
@@ -54,7 +57,9 @@ function PanelContent() {
                 todayShifts,
                 toleranceMinutes: settings.delayToleranceMinutes,
                 inCirculation: monitoring.vehiclesInCirculation,
-                overdueShifts: monitoring.shifts.overdue
+                overdueShifts: monitoring.shifts.overdue,
+                lines,
+                stops
             }
         },
         []
@@ -82,7 +87,7 @@ function PanelContent() {
                     Panel
                 </AppText>
                 <AppText variant="caption" tone="muted">
-                    Administra la flota, los turnos y lo que informan los conductores.
+                    Administra la red, la flota, los turnos y lo que informan los conductores.
                 </AppText>
             </View>
 
@@ -156,6 +161,30 @@ function PanelContent() {
                             : "Minutos de diferencia permitidos antes de considerar un atraso"
                     }
                     onPress={() => router.push("/admin/tolerancia")}
+                />
+            </Card>
+
+            <Card>
+                <AppText variant="subtitle">Red de transporte</AppText>
+                <ListItem
+                    icon="git-branch-outline"
+                    title="Líneas y recorridos"
+                    description={
+                        data
+                            ? `${countLabel(data.lines, "línea", "líneas")} en servicio. Recorridos, paraderos y horarios`
+                            : "Líneas con sus recorridos, paraderos y horarios"
+                    }
+                    onPress={() => router.push("/admin/lineas")}
+                />
+                <ListItem
+                    icon="location-outline"
+                    title="Paraderos"
+                    description={
+                        data
+                            ? `${countLabel(data.stops, "paradero activo", "paraderos activos")}. Código, nombre y ubicación`
+                            : "Código, nombre y ubicación de cada paradero"
+                    }
+                    onPress={() => router.push("/admin/paraderos")}
                 />
             </Card>
         </Screen>

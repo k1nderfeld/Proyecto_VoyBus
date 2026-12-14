@@ -17,6 +17,7 @@ const EDGE_PADDING = { top: 60, right: 50, bottom: 60, left: 50 }
 // fitKey: si se indica, solo se vuelve a encuadrar cuando cambia (por ejemplo, un vehículo que se mueve
 // no debe reencuadrar el mapa con cada ubicación).
 // onRegionChange(region): se llama al terminar de mover el mapa (y al inicio).
+// onMapPress({ latitude, longitude }): se llama al tocar el mapa fuera de un marcador.
 // onLocationError(mensaje): si el usuario no da permiso de ubicación (RNF-12).
 export function NetworkMap({
     markers = [],
@@ -25,6 +26,7 @@ export function NetworkMap({
     selectedId,
     onMarkerPress,
     onRegionChange,
+    onMapPress,
     fitToPoints = false,
     fitKey,
     showLocateButton = false,
@@ -97,6 +99,7 @@ export function NetworkMap({
                     onRegionChange?.(initialRegion)
                 }}
                 onRegionChangeComplete={(region) => onRegionChange?.(region)}
+                onPress={onMapPress ? (event) => onMapPress(event.nativeEvent.coordinate) : undefined}
                 showsUserLocation={hasLocation}
                 showsMyLocationButton={false}
                 toolbarEnabled={false}

@@ -1,6 +1,6 @@
 const { Op } = require("sequelize")
 const db = require("../config/database")
-const { Line, Route, RouteStop, RouteSchedule, Stop } = require("../models")
+const { Line, Route, RouteStop, RouteSchedule, Stop, Trip } = require("../models")
 const HttpError = require("../utils/HttpError")
 const { formatLine, formatStopSummary, formatSchedules } = require("../utils/networkFormat")
 const { directionLabels } = require("../config/network")
@@ -12,6 +12,11 @@ const statusLabels = {
     active: "Activo",
     inactive: "Inactivo"
 }
+
+const tripsInProgressMessage = (count) =>
+    count === 1
+        ? "El recorrido tiene un viaje en curso. Podrás cambiarlo cuando termine."
+        : `El recorrido tiene ${count} viajes en curso. Podrás cambiarlo cuando terminen.`
 
 const definedValues = (changes) =>
     Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined))
@@ -67,13 +72,22 @@ class AdminNetworkService {
         })
 
         routes.sort(byDirection)
-        const stopsByRoute = await this.findRouteStops(routes.map((route) => route.id))
+        const routeIds = routes.map((route) => route.id)
+        const [stopsByRoute, tripsByRoute] = await Promise.all([
+            this.findRouteStops(routeIds),
+            this.countTripsInProgress(routeIds)
+        ])
 
         return {
             ...formatLine(line),
             routeCount: routes.length,
             routes: routes.map((route) =>
-                this.formatRouteDetail(route, stopsByRoute.get(route.id) || [], route.schedules)
+                this.formatRouteDetail(
+                    route,
+                    stopsByRoute.get(route.id) || [],
+                    route.schedules,
+                    tripsByRoute.get(route.id) || 0
+                )
             )
         }
     }
@@ -82,7 +96,7 @@ class AdminNetworkService {
         const normalizedCode = String(code).trim().toUpperCase()
 
         if (await Line.findOne({ where: { code: normalizedCode } })) {
-            throw new HttpError(409, "Ya existe una línea con ese código.")
+            throw new HttpError(409, "Ya existe una línea con ese código.", { field: "code" })
         }
 
         const line = await Line.create({
@@ -106,7 +120,7 @@ class AdminNetworkService {
                 normalizedCode !== line.code &&
                 await Line.findOne({ where: { code: normalizedCode } })
             ) {
-                throw new HttpError(409, "Ya existe una línea con ese código.")
+                throw new HttpError(409, "Ya existe una línea con ese código.", { field: "code" })
             }
 
             values.code = normalizedCode
@@ -162,16 +176,24 @@ class AdminNetworkService {
             throw new HttpError(404, "No encontramos ese recorrido.")
         }
 
-        const stopsByRoute = await this.findRouteStops([route.id])
+        const [stopsByRoute, tripsByRoute] = await Promise.all([
+            this.findRouteStops([route.id]),
+            this.countTripsInProgress([route.id])
+        ])
 
-        return this.formatRouteDetail(route, stopsByRoute.get(route.id) || [], route.schedules)
+        return this.formatRouteDetail(
+            route,
+            stopsByRoute.get(route.id) || [],
+            route.schedules,
+            tripsByRoute.get(route.id) || 0
+        )
     }
 
     async createRoute({ lineId, name, direction, status, stopIds, schedules }) {
         const line = await this.findLine(lineId)
 
         if (await Route.findOne({ where: { lineId: line.id, direction } })) {
-            throw new HttpError(409, "La línea ya tiene un recorrido en ese sentido.")
+            throw new HttpError(409, "La línea ya tiene un recorrido en ese sentido.", { field: "direction" })
         }
 
         const stops = stopIds ? await this.findStops(stopIds) : null
@@ -214,8 +236,10 @@ class AdminNetworkService {
 
         if (values.direction && values.direction !== route.direction) {
             if (await Route.findOne({ where: { lineId: route.lineId, direction: values.direction } })) {
-                throw new HttpError(409, "La línea ya tiene un recorrido en ese sentido.")
+                throw new HttpError(409, "La línea ya tiene un recorrido en ese sentido.", { field: "direction" })
             }
+
+            await this.ensureNoTripsInProgress(route, "direction")
         }
 
         if (Object.keys(values).length) await route.update(values)
@@ -231,9 +255,13 @@ class AdminNetworkService {
         return this.getRoute(route.id)
     }
 
+    // Los viajes en curso siguen el orden de paraderos con que comenzaron (avance, solicitudes de parada),
+    // por lo que no se cambian los paraderos de un recorrido mientras tenga viajes en curso (ERS ADM-01).
     async replaceRouteStops(routeId, stopIds) {
         const route = await this.findRoute(routeId)
-        const stops = await this.findStops(stopIds)
+        await this.ensureNoTripsInProgress(route, "stopIds")
+        const currentStops = await RouteStop.findAll({ where: { routeId: route.id }, attributes: ["stopId"] })
+        const stops = await this.findStops(stopIds, { keepInactiveIds: currentStops.map((routeStop) => routeStop.stopId) })
 
         await db.transaction(async (transaction) => {
             await RouteStop.destroy({ where: { routeId: route.id }, transaction })
@@ -326,7 +354,7 @@ class AdminNetworkService {
         const normalizedCode = String(code).trim().toUpperCase()
 
         if (await Stop.findOne({ where: { code: normalizedCode } })) {
-            throw new HttpError(409, "Ya existe un paradero con ese código.")
+            throw new HttpError(409, "Ya existe un paradero con ese código.", { field: "code" })
         }
 
         const stop = await Stop.create({
@@ -351,7 +379,7 @@ class AdminNetworkService {
                 normalizedCode !== stop.code &&
                 await Stop.findOne({ where: { code: normalizedCode } })
             ) {
-                throw new HttpError(409, "Ya existe un paradero con ese código.")
+                throw new HttpError(409, "Ya existe un paradero con ese código.", { field: "code" })
             }
 
             values.code = normalizedCode
@@ -400,7 +428,9 @@ class AdminNetworkService {
         return stop
     }
 
-    async findStops(stopIds) {
+    // Un paradero inactivo no se agrega a un recorrido (ERS ADM-01); keepInactiveIds son los que el recorrido
+    // ya tenía, que se pueden conservar o reordenar.
+    async findStops(stopIds, { keepInactiveIds = [] } = {}) {
         const ids = [...new Set(stopIds.map(Number))]
         const stops = await Stop.findAll({ where: { id: ids } })
         const stopsById = new Map(stops.map((stop) => [stop.id, stop]))
@@ -408,6 +438,20 @@ class AdminNetworkService {
 
         if (missing.length) {
             throw new HttpError(404, `No encontramos los paraderos indicados: ${missing.join(", ")}.`)
+        }
+
+        const kept = new Set(keepInactiveIds)
+        const inactive = stops.filter((stop) => stop.status !== "active" && !kept.has(stop.id))
+
+        if (inactive.length) {
+            const names = inactive.map((stop) => `${stop.name} (${stop.code})`).join(", ")
+            throw new HttpError(
+                409,
+                inactive.length === 1
+                    ? `El paradero ${names} está inactivo y no se puede agregar al recorrido.`
+                    : `Los paraderos ${names} están inactivos y no se pueden agregar al recorrido.`,
+                { field: "stopIds" }
+            )
         }
 
         return ids.map((id) => stopsById.get(id))
@@ -423,6 +467,31 @@ class AdminNetworkService {
         })
 
         return groupById(routeStops, "routeId")
+    }
+
+    async countTripsInProgress(routeIds) {
+        const counts = new Map()
+
+        if (!routeIds.length) return counts
+
+        const trips = await Trip.findAll({
+            attributes: ["routeId"],
+            where: { routeId: routeIds, status: "in_progress" }
+        })
+
+        for (const trip of trips) {
+            counts.set(trip.routeId, (counts.get(trip.routeId) || 0) + 1)
+        }
+
+        return counts
+    }
+
+    async ensureNoTripsInProgress(route, field) {
+        const count = (await this.countTripsInProgress([route.id])).get(route.id) || 0
+
+        if (count) {
+            throw new HttpError(409, tripsInProgressMessage(count), { field, tripsInProgress: count })
+        }
     }
 
     async countRouteStops(routeIds) {
@@ -487,7 +556,7 @@ class AdminNetworkService {
         return summary
     }
 
-    formatRouteDetail(route, routeStops, schedules = []) {
+    formatRouteDetail(route, routeStops, schedules = [], tripsInProgress = 0) {
         const detail = {
             id: route.id,
             name: route.name,
@@ -495,6 +564,7 @@ class AdminNetworkService {
             directionLabel: directionLabels[route.direction],
             status: route.status,
             statusLabel: statusLabels[route.status] ?? route.status,
+            tripsInProgress,
             stops: routeStops.map((routeStop) => ({
                 position: routeStop.position,
                 ...formatStopSummary(routeStop.stop),
