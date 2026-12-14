@@ -4,18 +4,22 @@ import { router, useFocusEffect } from "expo-router"
 import { AppText } from "../../components/AppText"
 import { Card } from "../../components/Card"
 import { ListItem } from "../../components/ListItem"
+import { NotificationBell } from "../../components/NotificationBell"
 import { RequireAuth } from "../../components/RequireAuth"
 import { Screen } from "../../components/Screen"
+import { useNotifications } from "../../context/NotificationsContext"
 import { useTheme } from "../../context/ThemeContext"
 import { useApiData } from "../../hooks/useApiData"
 import { api, queryString } from "../../api/client"
 import { countLabel } from "../../lib/admin"
+import { unreadLabel } from "../../lib/notifications"
 
 // Panel del administrador: resumen de la flota y acceso a cada sección de gestión.
 // ADM-02: conductores, vehículos, y observaciones e incidencias informadas por los conductores.
 // ADM-03: turnos y asignaciones, y el margen de tolerancia para identificar atrasos.
 // ADM-04: monitoreo de la operación en vivo.
 // ADM-01: líneas, recorridos y paraderos de la red.
+// NTF-03: avisos de las situaciones de la operación que requieren revisión.
 export default function PanelTab() {
     return (
         <RequireAuth adminOnly title="Panel" fallback="/">
@@ -37,6 +41,7 @@ const totalOf = (path, params, signal) =>
     api.get(`${path}${queryString({ ...params, limit: 1 })}`, { signal }).then((response) => response.data.pagination.total)
 
 function PanelContent() {
+    const { unreadCount } = useNotifications()
     const summary = useApiData(
         async ({ signal }) => {
             const [drivers, vehicles, openIncidents, todayShifts, settings, monitoring, lines, stops] = await Promise.all([
@@ -82,13 +87,16 @@ function PanelContent() {
 
     return (
         <Screen refreshing={summary.loading && Boolean(data)} onRefresh={reload}>
-            <View style={styles.header}>
-                <AppText variant="title" accessibilityRole="header">
-                    Panel
-                </AppText>
-                <AppText variant="caption" tone="muted">
-                    Administra la red, la flota, los turnos y lo que informan los conductores.
-                </AppText>
+            <View style={styles.headerRow}>
+                <View style={styles.header}>
+                    <AppText variant="title" accessibilityRole="header">
+                        Panel
+                    </AppText>
+                    <AppText variant="caption" tone="muted">
+                        Administra la red, la flota, los turnos y lo que informan los conductores.
+                    </AppText>
+                </View>
+                <NotificationBell />
             </View>
 
             <View style={styles.stats}>
@@ -130,6 +138,16 @@ function PanelContent() {
 
             <Card>
                 <AppText variant="subtitle">Operación</AppText>
+                <ListItem
+                    icon={unreadCount ? "notifications" : "notifications-outline"}
+                    title="Avisos"
+                    description={
+                        unreadCount
+                            ? `${unreadLabel(unreadCount)}. Turnos sin iniciar, incidencias y vehículos`
+                            : "Turnos sin iniciar, incidencias nuevas, vehículos fuera de servicio y viajes sin ubicación"
+                    }
+                    onPress={() => router.push("/avisos")}
+                />
                 <ListItem
                     icon="map-outline"
                     title="Monitoreo de la operación"
@@ -211,7 +229,14 @@ function Stat({ label, value, tone = "default" }) {
 }
 
 const styles = StyleSheet.create({
+    headerRow: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        justifyContent: "space-between",
+        gap: 12
+    },
     header: {
+        flex: 1,
         gap: 4
     },
     stats: {

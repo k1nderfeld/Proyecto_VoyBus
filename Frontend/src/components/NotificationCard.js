@@ -15,8 +15,9 @@ const toneColors = {
 }
 
 // Un aviso de la lista (NTF-01): descripción breve, fecha y hora. Los no leídos se destacan con un punto.
-// hasTarget indica si al tocarlo se abre el viaje o la línea relacionada.
-export function NotificationCard({ notification, read, hasTarget, onPress }) {
+// hasTarget indica si al tocarlo se abre la información relacionada. subjects: conductor o vehículo
+// relacionado ({ label, icon }), que se muestra en los avisos del administrador (NTF-03).
+export function NotificationCard({ notification, read, hasTarget, subjects = null, onPress }) {
     const { colors } = useTheme()
     const { icon, tone } = notificationStyle(notification.type)
     const [background, color] = toneColors[tone] ?? toneColors.primary
@@ -24,7 +25,7 @@ export function NotificationCard({ notification, read, hasTarget, onPress }) {
     return (
         <Card
             onPress={onPress}
-            accessibilityLabel={`${read ? "" : "No leído. "}${notification.title}. ${notification.message.replace(/\.$/, "")}. ${formatDateTime(notification.createdAt)}`}
+            accessibilityLabel={`${read ? "" : "No leído. "}${notification.title}. ${notification.message.replace(/\.$/, "")}. ${subjects ? `${subjects.label}. ` : ""}${formatDateTime(notification.createdAt)}`}
             style={read ? null : { borderColor: colors.primary }}
         >
             <View style={styles.row}>
@@ -41,6 +42,14 @@ export function NotificationCard({ notification, read, hasTarget, onPress }) {
                     <AppText variant="caption" tone="soft">
                         {notification.message}
                     </AppText>
+                    {subjects && (
+                        <View style={styles.subjects}>
+                            <Ionicons name={subjects.icon} size={13} color={colors.muted} />
+                            <AppText variant="caption" tone="muted" weight="semibold" style={styles.flex}>
+                                {subjects.label}
+                            </AppText>
+                        </View>
+                    )}
                     <View style={styles.meta}>
                         <AppText variant="caption" tone="muted">
                             {formatDateTime(notification.createdAt)}
@@ -84,6 +93,11 @@ const styles = StyleSheet.create({
         width: 9,
         height: 9,
         borderRadius: 5
+    },
+    subjects: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 5
     },
     meta: {
         flexDirection: "row",
