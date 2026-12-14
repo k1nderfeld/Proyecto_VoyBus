@@ -17,7 +17,7 @@ import { usePassengerTrip } from "../context/PassengerTripContext"
 import { useTheme } from "../context/ThemeContext"
 import { useToast } from "../context/ToastContext"
 import { usePagedList } from "../hooks/usePagedList"
-import { notificationTarget, unreadLabel } from "../lib/notifications"
+import { notificationSubjects, notificationTarget, unreadLabel } from "../lib/notifications"
 
 const PAGE_SIZE = 20
 
@@ -31,13 +31,21 @@ const emptyDescriptions = {
     passenger:
         "Te avisaremos cuando tu paradero sea el siguiente, si tu viaje termina antes de tu destino, si hay una incidencia en tu recorrido o si se suspende una línea favorita.",
     driver:
-        "Te avisaremos cuando tu turno esté por comenzar, si cambia tu asignación o el estado de tu vehículo, si hay una incidencia en tu recorrido o si se pierde la ubicación durante el viaje."
+        "Te avisaremos cuando tu turno esté por comenzar, si cambia tu asignación o el estado de tu vehículo, si hay una incidencia en tu recorrido o si se pierde la ubicación durante el viaje.",
+    admin:
+        "Aquí aparecerán los turnos que no comenzaron dentro de la tolerancia, las incidencias nuevas, los vehículos fuera de servicio y los viajes que dejan de actualizar su ubicación."
 }
+
+// Título y pantalla de regreso según quién recibe los avisos.
+const titles = { admin: "Avisos de la operación" }
+const fallbacks = { driver: "/turno", admin: "/panel" }
 
 // Avisos del pasajero (NTF-01): su paradero de destino es el siguiente, el viaje finalizó antes de su
 // destino, una incidencia afecta su recorrido o una línea favorita está suspendida.
 // Avisos del conductor (NTF-02): su turno está por comenzar, se le asignó, modificó o quitó un turno,
 // cambió el estado de su vehículo, hay una incidencia en su recorrido o no se recibe su ubicación.
+// Avisos del administrador (NTF-03): turnos sin iniciar, incidencias nuevas, vehículos fuera de servicio y
+// viajes que no actualizan su ubicación, con el conductor o vehículo relacionado.
 // Al tocar un aviso se marca como leído y se abre la información relacionada.
 export default function NotificationsScreen() {
     const { user } = useAuth()
@@ -79,6 +87,7 @@ function NotificationsContent() {
     const notifications = useNotifications()
     const { audience } = notifications
     const isDriver = audience === "driver"
+    const isAdmin = audience === "admin"
     const [filter, setFilter] = useState("all")
     // Avisos marcados como leídos desde esta pantalla, para verlos así sin volver a cargar la lista.
     const [readIds, setReadIds] = useState(() => new Set())
@@ -140,10 +149,10 @@ function NotificationsContent() {
 
     const header = (
         <View style={styles.header}>
-            <ScreenHeader title="Avisos" fallback={isDriver ? "/turno" : "/"} />
+            <ScreenHeader title="Avisos" fallback={fallbacks[audience] ?? "/"} />
             <View style={styles.intro}>
                 <AppText variant="title" accessibilityRole="header">
-                    Tus avisos
+                    {titles[audience] ?? "Tus avisos"}
                 </AppText>
                 <AppText variant="caption" tone="muted">
                     {unreadCount ? unreadLabel(unreadCount) : "Estás al día."}
@@ -155,6 +164,13 @@ function NotificationsContent() {
             {hasNew && (
                 <Notice tone="info" title="Tienes avisos nuevos">
                     <Button title="Ver avisos nuevos" size="sm" variant="secondary" icon="refresh" onPress={reloadList} />
+                </Notice>
+            )}
+
+            {isAdmin && (
+                <Notice tone="info">
+                    Todos los administradores ven los mismos avisos. Marcar uno como leído no resuelve la incidencia ni
+                    cambia el estado del vehículo o del turno. Los avisos vigentes siguen pendientes de revisión.
                 </Notice>
             )}
 
@@ -175,7 +191,7 @@ function NotificationsContent() {
                         loading={markingAll}
                     />
                 )}
-                {user && !isDriver && (
+                {user && audience === "passenger" && (
                     <Button
                         title="Elegir qué avisos recibir"
                         variant="ghost"
@@ -198,10 +214,11 @@ function NotificationsContent() {
                         notification={item}
                         read={item.read || readIds.has(item.id)}
                         hasTarget={Boolean(targetOf(item))}
+                        subjects={isAdmin ? notificationSubjects(item) : null}
                         onPress={() => open(item)}
                     />
                 )}
-                loadingLabel="Cargando tus avisos"
+                loadingLabel="Cargando los avisos"
                 emptyIcon="notifications-outline"
                 emptyTitle={filter === "unread" ? "No tienes avisos sin leer" : "Aún no tienes avisos"}
                 emptyDescription={filter === "unread" ? "Los avisos nuevos aparecerán aquí." : emptyDescriptions[audience]}

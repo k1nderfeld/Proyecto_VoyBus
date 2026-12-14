@@ -106,7 +106,8 @@ En modo desarrollo, la pantalla de inicio de sesión muestra las cuentas demo de
 19. **Turnos y asignaciones (ADM-03):** en *Panel → Turnos y asignaciones*, la lista muestra los turnos de cada día con su conductor, vehículo y cumplimiento; cambia de día con las flechas. Abre el turno de ayer para ver el inicio con atraso, el término anticipado, cada viaje frente a su horario y las justificaciones del conductor. Crea un turno para mañana con el conductor demo en un horario que se cruce con el turno que ya tiene ese día: la app lo indica en el campo del conductor (lo mismo ocurre con un vehículo ocupado). Elige otro conductor y agrega viajes con su línea, sentido y horario; al guardar se ordenan por hora de inicio. Si la hora de término es menor que la de inicio, el turno termina al día siguiente. Los vehículos en mantenimiento o fuera de servicio aparecen en la lista, pero no se pueden elegir. Modifica o elimina el turno mientras no haya comenzado: el conductor recibe un aviso en cada caso. En *Margen de tolerancia*, cambia los minutos con que un inicio o término se considera a tiempo; el cumplimiento de todos los turnos se recalcula.
 20. **Monitoreo de la operación (ADM-04):** en *Panel → Monitoreo de la operación*, el resumen muestra los vehículos en circulación, los que tienen la ubicación atrasada, los turnos en curso y sin iniciar, las incidencias abiertas y las paradas solicitadas; todo se actualiza solo cada 10 segundos. El mapa muestra los vehículos con el color de su línea, o en amarillo si su ubicación lleva más de 30 segundos sin actualizarse (con los datos de ejemplo todos aparecen así hasta que un conductor envía su ubicación). Filtra por línea o por ubicación atrasada, y toca un vehículo en el mapa o en la lista para ver su recorrido, avance, paradas solicitadas, conductor, turno e incidencias. Al finalizar el viaje, el vehículo deja de aparecer en el monitoreo. Un turno que no se inicia pasada la tolerancia aparece en *Turnos sin iniciar* y abre su detalle.
 21. **Líneas, recorridos y paraderos (ADM-01):** en *Panel → Paraderos*, crea un paradero con su código, nombre y ubicación (toca el mapa, usa la ubicación del teléfono o escribe las coordenadas). En *Panel → Líneas y recorridos*, crea una línea con su código, nombre, color y estado del servicio, y luego agrega su recorrido de ida y el de regreso. En cada recorrido, elige y ordena los paraderos (el primero es el inicio y el último, el término) y define sus horarios por días. Los códigos de líneas y paraderos no se pueden repetir, y un paradero, recorrido o línea desactivado no se puede usar en nuevas asignaciones. Los paraderos y el sentido de un recorrido con viajes en curso no se pueden cambiar hasta que terminen (con los datos de ejemplo, el recorrido *Mercado - La Portada* de la línea 102 tiene viajes en curso). Los cambios se ven de inmediato en *Líneas*: una línea suspendida aparece con su aviso, y una fuera de servicio deja de aparecer.
-22. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
+22. **Avisos del administrador (NTF-03):** con la cuenta del administrador, la campana del *Panel* y el acceso *Operación → Avisos* muestran los avisos sin leer. Con los datos de ejemplo aparecen los viajes que no actualizan su ubicación (todos, hasta que un conductor envía su ubicación) y la incidencia informada por el conductor demo; marcar un vehículo como fuera de servicio, o informar una incidencia con la cuenta del conductor, genera un aviso nuevo, que llega solo en menos de 30 segundos. Cada aviso indica el motivo, la fecha y hora, y el conductor o vehículo relacionado; al tocarlo se abre el turno, el vehículo o su monitoreo. Marcar un aviso como leído no resuelve la incidencia ni cambia el estado del vehículo o del turno, y los avisos *Vigente* dejan de estarlo cuando la situación termina.
+23. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
 
 ## API del viaje del pasajero
 
@@ -157,6 +158,21 @@ Mismas operaciones que los avisos del pasajero, con la sesión del conductor.
 | GET | `/api/driver/notifications/unread-count` | Cantidad de avisos sin leer. |
 | PATCH | `/api/driver/notifications/:id/read` | Marcar un aviso como leído. |
 | PATCH | `/api/driver/notifications/read-all` | Marcar todos como leídos. |
+
+## Avisos del administrador (NTF-03)
+
+Mismas operaciones, con la sesión de un administrador. Todos los administradores comparten los mismos avisos.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/admin/notifications` | Avisos del más reciente al más antiguo (`?unread=true`, `page`, `limit`), con la cantidad sin leer. |
+| GET | `/api/admin/notifications/unread-count` | Cantidad de avisos sin leer. |
+| PATCH | `/api/admin/notifications/:id/read` | Marcar un aviso como leído. |
+| PATCH | `/api/admin/notifications/read-all` | Marcar todos como leídos. |
+
+- Tipos: `shift_not_started` (turno no iniciado pasada la tolerancia), `new_incident` (incidencia informada en las últimas 48 horas), `vehicle_out_of_service` y `trip_location_stale` (viaje en curso sin ubicación reciente, informado como problema de actualización).
+- `reference` incluye el conductor (`driver`) y el vehículo (`vehicle`) relacionados, y el turno, la incidencia o el viaje según el tipo.
+- Una misma situación pendiente no genera avisos duplicados: queda con `ongoing: true` mientras dure y pasa a `false` cuando termina. Marcar un aviso como leído no modifica la incidencia, el vehículo ni el turno.
 
 ## API del conductor
 

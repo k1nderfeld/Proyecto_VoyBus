@@ -6,17 +6,18 @@ import { useAuth } from "./AuthContext"
 import { usePassengerTrip } from "./PassengerTripContext"
 import { useToast } from "./ToastContext"
 
-// Avisos dentro de la app (NTF-01 y NTF-02). Consulta cada cierto tiempo cuántos avisos hay sin leer y,
-// si llega uno nuevo mientras la app está abierta, lo muestra como aviso breve. Los pasajeros con cuenta
-// reciben avisos de su viaje y de sus líneas favoritas; los invitados, solo de su viaje, identificados con
-// el token de su vinculación (VIA-01). Los conductores reciben avisos de su turno, su vehículo y su viaje.
+// Avisos dentro de la app (NTF-01, NTF-02 y NTF-03). Consulta cada cierto tiempo cuántos avisos hay sin
+// leer y, si llega uno nuevo mientras la app está abierta, lo muestra como aviso breve. Los pasajeros con
+// cuenta reciben avisos de su viaje y de sus líneas favoritas; los invitados, solo de su viaje, identificados
+// con el token de su vinculación (VIA-01). Los conductores reciben avisos de su turno, su vehículo y su viaje.
+// Los administradores comparten una misma bandeja con las situaciones de la operación que requieren revisión.
 
 const NotificationsContext = createContext(null)
 
-// Quién recibe los avisos: "passenger" (con cuenta o invitado), "driver" o null si no corresponde.
+// Quién recibe los avisos: "passenger" (con cuenta o invitado), "driver", "admin" o null si no corresponde.
 const audienceOf = (user, guestToken) => {
     if (!user) return guestToken ? "passenger" : null
-    if (user.role === "passenger" || user.role === "driver") return user.role
+    if (["passenger", "driver", "admin"].includes(user.role)) return user.role
     return null
 }
 
