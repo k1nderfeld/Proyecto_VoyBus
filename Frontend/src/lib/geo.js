@@ -1,5 +1,7 @@
-export const projectStops = (items, { width = 800, height = 460, padding = 56 } = {}) => {
-    if (!items.length) return []
+// Proyección lineal de coordenadas a un lienzo de width x height (mapa esquemático de la versión web).
+// unproject hace el cálculo inverso, para saber qué coordenada corresponde a un punto tocado.
+export const createProjection = (items, { width = 800, height = 460, padding = 56 } = {}) => {
+    if (!items.length) return null
 
     const latitudes = items.map((item) => item.latitude)
     const longitudes = items.map((item) => item.longitude)
@@ -18,12 +20,23 @@ export const projectStops = (items, { width = 800, height = 460, padding = 56 } 
     const offsetX = (width - spanLng * scale) / 2
     const offsetY = (height - spanLat * scale) / 2
 
-    return items.map((item, index) => ({
-        ...item,
-        index,
-        x: offsetX + (item.longitude - minLng) * longitudeFactor * scale,
-        y: offsetY + (maxLat - item.latitude) * scale
-    }))
+    return {
+        project: (item) => ({
+            x: offsetX + (item.longitude - minLng) * longitudeFactor * scale,
+            y: offsetY + (maxLat - item.latitude) * scale
+        }),
+        unproject: (x, y) => ({
+            latitude: maxLat - (y - offsetY) / scale,
+            longitude: minLng + (x - offsetX) / (longitudeFactor * scale)
+        })
+    }
+}
+
+export const projectStops = (items, options) => {
+    const projection = createProjection(items, options)
+    if (!projection) return []
+
+    return items.map((item, index) => ({ ...item, index, ...projection.project(item) }))
 }
 
 export const polylinePath = (points) =>

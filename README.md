@@ -105,7 +105,8 @@ En modo desarrollo, la pantalla de inicio de sesión muestra las cuentas demo de
 18. **Conductores y vehículos (ADM-02):** con la cuenta del administrador aparece la pestaña *Panel*, con la cantidad de conductores, vehículos e incidencias abiertas. En *Conductores*, registra uno con el identificador `CON-002`: la app indica que ya existe. Cámbialo, guárdalo y edita sus datos; deshabilítalo y vuelve a habilitarlo. El conductor demo no se puede deshabilitar mientras tiene un turno en curso. En *Vehículos*, registra uno con la patente `EF-GH 34` (se guarda como `EFGH34` y ya existe). Desde el detalle de un vehículo, *Cambiar estado* pide el nuevo estado y el motivo, y el cambio aparece en *Últimos cambios de estado* y en *Ver historial completo* con su fecha, responsable y motivo. En *Observaciones e incidencias*, marca como resuelta la incidencia abierta de BUS002 o vuelve a abrirla, y revisa las observaciones que dejan los conductores al iniciar o terminar un turno.
 19. **Turnos y asignaciones (ADM-03):** en *Panel → Turnos y asignaciones*, la lista muestra los turnos de cada día con su conductor, vehículo y cumplimiento; cambia de día con las flechas. Abre el turno de ayer para ver el inicio con atraso, el término anticipado, cada viaje frente a su horario y las justificaciones del conductor. Crea un turno para mañana con el conductor demo en un horario que se cruce con el turno que ya tiene ese día: la app lo indica en el campo del conductor (lo mismo ocurre con un vehículo ocupado). Elige otro conductor y agrega viajes con su línea, sentido y horario; al guardar se ordenan por hora de inicio. Si la hora de término es menor que la de inicio, el turno termina al día siguiente. Los vehículos en mantenimiento o fuera de servicio aparecen en la lista, pero no se pueden elegir. Modifica o elimina el turno mientras no haya comenzado: el conductor recibe un aviso en cada caso. En *Margen de tolerancia*, cambia los minutos con que un inicio o término se considera a tiempo; el cumplimiento de todos los turnos se recalcula.
 20. **Monitoreo de la operación (ADM-04):** en *Panel → Monitoreo de la operación*, el resumen muestra los vehículos en circulación, los que tienen la ubicación atrasada, los turnos en curso y sin iniciar, las incidencias abiertas y las paradas solicitadas; todo se actualiza solo cada 10 segundos. El mapa muestra los vehículos con el color de su línea, o en amarillo si su ubicación lleva más de 30 segundos sin actualizarse (con los datos de ejemplo todos aparecen así hasta que un conductor envía su ubicación). Filtra por línea o por ubicación atrasada, y toca un vehículo en el mapa o en la lista para ver su recorrido, avance, paradas solicitadas, conductor, turno e incidencias. Al finalizar el viaje, el vehículo deja de aparecer en el monitoreo. Un turno que no se inicia pasada la tolerancia aparece en *Turnos sin iniciar* y abre su detalle.
-21. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
+21. **Líneas, recorridos y paraderos (ADM-01):** en *Panel → Paraderos*, crea un paradero con su código, nombre y ubicación (toca el mapa, usa la ubicación del teléfono o escribe las coordenadas). En *Panel → Líneas y recorridos*, crea una línea con su código, nombre, color y estado del servicio, y luego agrega su recorrido de ida y el de regreso. En cada recorrido, elige y ordena los paraderos (el primero es el inicio y el último, el término) y define sus horarios por días. Los códigos de líneas y paraderos no se pueden repetir, y un paradero, recorrido o línea desactivado no se puede usar en nuevas asignaciones. Los paraderos y el sentido de un recorrido con viajes en curso no se pueden cambiar hasta que terminen (con los datos de ejemplo, el recorrido *Mercado - La Portada* de la línea 102 tiene viajes en curso). Los cambios se ven de inmediato en *Líneas*: una línea suspendida aparece con su aviso, y una fuera de servicio deja de aparecer.
+22. **Cerrar sesión:** en *Perfil → Cerrar sesión*, confirma: la app vuelve a la pantalla de inicio de sesión y no permite volver atrás a la cuenta.
 
 ## API del viaje del pasajero
 
@@ -268,6 +269,33 @@ Todas las rutas de `/api/admin` requieren la sesión de un administrador.
 
 - Una ubicación se considera atrasada después de 30 segundos sin actualizarse; se muestra la última posición conocida y el viaje sigue en curso.
 - Un turno aparece sin iniciar cuando pasó su hora de inicio más el margen de tolerancia.
+
+### Líneas, recorridos y paraderos (ADM-01)
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/api/admin/lines` | Líneas (`search`, `status=active\|suspended\|inactive`, `page`, `limit`), con sus recorridos |
+| POST | `/api/admin/lines` | Crea una línea: `{ code, name, color, status? }` (color `#RRGGBB`) |
+| GET | `/api/admin/lines/:id` | Detalle: recorridos con sus paraderos en orden, horarios y viajes en curso (`tripsInProgress`) |
+| PATCH | `/api/admin/lines/:id` | Modifica una línea (solo los campos enviados) |
+| DELETE | `/api/admin/lines/:id` | Deja la línea fuera de servicio (`inactive`) |
+| GET | `/api/admin/routes` | Recorridos (`lineId`, `status`, `search`) |
+| POST | `/api/admin/routes` | Crea un recorrido: `{ lineId, name, direction: outbound\|inbound, status?, stopIds?, schedules? }` |
+| GET | `/api/admin/routes/:id` | Detalle con su línea, paraderos, horarios y `tripsInProgress` |
+| PATCH | `/api/admin/routes/:id` | Modifica `name`, `direction` o `status` |
+| DELETE | `/api/admin/routes/:id` | Desactiva el recorrido |
+| PUT | `/api/admin/routes/:id/stops` | Reemplaza los paraderos en orden: `{ stopIds }` (de 1 a 100, sin repetir; el primero es el inicio y el último, el término) |
+| PUT | `/api/admin/routes/:id/schedules` | Reemplaza los horarios: `{ schedules: [{ days: [1-7], startTime, endTime }] }` (hasta 20; si el término es anterior al inicio, termina al día siguiente) |
+| GET | `/api/admin/stops` | Paraderos (`search`, `status=active\|inactive`, `page`, `limit`) |
+| POST | `/api/admin/stops` | Crea un paradero: `{ code, name, latitude, longitude }` |
+| GET | `/api/admin/stops/:id` | Detalle con las líneas y recorridos que pasan por él |
+| PATCH | `/api/admin/stops/:id` | Modifica un paradero (solo los campos enviados) |
+| DELETE | `/api/admin/stops/:id` | Desactiva el paradero |
+
+- Un código de línea o de paradero repetido, o un segundo recorrido en el mismo sentido de una línea, responde 409 con el campo en `field` (`code` o `direction`).
+- Una línea suspendida se muestra a los pasajeros con un aviso, pero los conductores no pueden iniciar viajes en ella. Una línea o un recorrido inactivo no se muestra a los pasajeros ni se puede asignar a turnos.
+- Un paradero inactivo deja de mostrarse en los recorridos y no se puede agregar a uno (409 con `field: "stopIds"`); un recorrido que ya lo tenía puede conservarlo al reordenar sus paraderos.
+- Mientras un recorrido tenga viajes en curso, cambiar sus paraderos o su sentido responde 409 con `tripsInProgress`, para no alterar esos viajes. El nombre, los horarios y el estado sí se pueden cambiar.
 
 ## Comandos útiles
 
