@@ -70,12 +70,13 @@ npx expo start -c
 |---|---|---|---|
 | Pasajero | `pasajero@voybus.cl` | `Demo123!` | Pasajero, con 6 viajes en su historial |
 | Conductor | `conductor@voybus.cl` | `Demo123!` | Conductor de BUS002, con turnos asignados |
+| Administrador | `administrador@voybus.cl` | `Demo123!` | Administrador, con acceso a la pestaña *Panel* |
 
 Los otros nueve vehículos en circulación los conducen `conductor01@voybus.cl` y `conductor03@voybus.cl` a `conductor10@voybus.cl`, con la misma contraseña. No aparecen en el login de la app. Cada conductor tiene su identificador (ADM-02): `CON-002` el conductor demo y `CON-001`, `CON-003` a `CON-010` los de la flota, según el número de su correo. Si la base se creó antes, `npm run seed` se los asigna sin modificar lo demás.
 
 La contraseña de las cuentas demo se puede cambiar con `SEED_DEMO_PASSWORD` en `Backend/.env` (antes de ejecutar el seed). Si la contraseña tiene `#`, escríbela entre comillas (`SEED_DEMO_PASSWORD="Clave#123"`): sin comillas, en un `.env` el `#` inicia un comentario y la clave queda cortada. Las cuentas demo ya están verificadas.
 
-En modo desarrollo, la pantalla de inicio de sesión muestra las cuentas demo del pasajero y del conductor con un botón *Usar*. La app las pide al backend (`GET /api/auth/demo-accounts`, que no existe en producción), así que siempre usa la contraseña de `SEED_DEMO_PASSWORD`. Si una cuenta demo cambió de contraseña, deja de ofrecerse.
+En modo desarrollo, la pantalla de inicio de sesión muestra las cuentas demo del pasajero, del conductor y del administrador con un botón *Usar*. La app las pide al backend (`GET /api/auth/demo-accounts`, que no existe en producción), así que siempre usa la contraseña de `SEED_DEMO_PASSWORD`. Si una cuenta demo cambió de contraseña, deja de ofrecerse. Si la base se creó antes de que existiera la cuenta del administrador, `npm run seed` la agrega sin borrar lo demás.
 
 ## Verificación de cuentas, dos pasos y Google
 
