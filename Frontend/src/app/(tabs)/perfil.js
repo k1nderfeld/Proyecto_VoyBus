@@ -23,6 +23,9 @@ const roleLabels = {
 
 const accountSections = [
     { href: "/cuenta/perfil", icon: "person-outline", title: "Mi perfil", description: "Nombre, alias, foto y correo" },
+    { href: "/turno", icon: "briefcase-outline", title: "Mi turno", description: "Vehículo, horario y viajes asignados", driverOnly: true },
+    { href: "/conductor/turnos", icon: "calendar-outline", title: "Mis turnos", description: "Turnos próximos y anteriores, con su cumplimiento", driverOnly: true },
+    { href: "/conductor/incidencias", icon: "warning-outline", title: "Incidencias", description: "Problemas del vehículo o del recorrido informados", driverOnly: true },
     { href: "/favoritos", icon: "heart-outline", title: "Mis favoritos", description: "Líneas y paraderos guardados", passengerOnly: true },
     { href: "/historial", icon: "time-outline", title: "Historial de viajes", description: "Tus viajes y solicitudes de parada", passengerOnly: true },
     { href: "/cuenta/preferencias", icon: "options-outline", title: "Preferencias", description: "Idioma, tema, notificaciones y privacidad" },
@@ -31,7 +34,7 @@ const accountSections = [
 
 export default function ProfileScreen() {
     const { colors } = useTheme()
-    const { user, logout, isPassenger } = useAuth()
+    const { user, logout, isPassenger, isDriver } = useAuth()
     const toast = useToast()
     const [leaving, setLeaving] = useState(false)
 
@@ -103,7 +106,7 @@ export default function ProfileScreen() {
 
             <Card style={styles.menu}>
                 {accountSections
-                    .filter((section) => !section.passengerOnly || isPassenger)
+                    .filter((section) => (!section.passengerOnly || isPassenger) && (!section.driverOnly || isDriver))
                     .map((section) => (
                         <ListItem
                             key={section.href}

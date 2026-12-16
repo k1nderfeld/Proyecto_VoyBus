@@ -28,6 +28,11 @@ TripLink.init({
         allowNull: true
     },
 
+    guestToken: {
+        type: DataTypes.STRING(64),
+        allowNull: true
+    },
+
     method: {
         type: DataTypes.STRING(10),
         allowNull: false,

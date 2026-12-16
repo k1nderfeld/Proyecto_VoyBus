@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react"
 import { StyleSheet, View } from "react-native"
 import { AppText } from "./AppText"
 import { useTheme } from "../context/ThemeContext"
-import { ANTOFAGASTA_REGION, polylinePath, projectStops } from "../lib/geo"
+import { ANTOFAGASTA_REGION, createProjection, polylinePath } from "../lib/geo"
 
 const WIDTH = 800
 const HEIGHT = 460
@@ -17,6 +17,7 @@ export function NetworkMap({
     selectedId,
     onMarkerPress,
     onRegionChange,
+    onMapPress,
     initialRegion = ANTOFAGASTA_REGION,
     style
 }) {
@@ -33,9 +34,31 @@ export function NetworkMap({
     }, [initialRegion])
 
     const projected = useMemo(() => {
-        const points = projectStops([...path, ...markers], { width: WIDTH, height: HEIGHT, padding: 40 })
-        return { path: points.slice(0, path.length), markers: points.slice(path.length) }
+        const projection = createProjection([...path, ...markers], { width: WIDTH, height: HEIGHT, padding: 40 })
+        const place = (item) => ({ ...item, ...projection.project(item) })
+
+        return projection
+            ? { projection, path: path.map(place), markers: markers.map(place) }
+            : { projection: null, path: [], markers: [] }
     }, [markers, path])
+
+    // Con onMapPress, tocar el esquema informa la coordenada del punto tocado (por ejemplo, para ubicar
+    // un paradero). Las coordenadas del clic se pasan a las del lienzo y luego a latitud y longitud.
+    const pressMap = (event) => {
+        const svg = event.currentTarget.ownerSVGElement
+        if (!svg || !projected.projection) return
+
+        const point = svg.createSVGPoint()
+        point.x = event.clientX
+        point.y = event.clientY
+        const { x, y } = point.matrixTransform(svg.getScreenCTM().inverse())
+        const coordinate = projected.projection.unproject(x, y)
+
+        onMapPress({
+            latitude: Math.round(coordinate.latitude * 1000000) / 1000000,
+            longitude: Math.round(coordinate.longitude * 1000000) / 1000000
+        })
+    }
 
     return (
         <View
@@ -47,12 +70,21 @@ export function NetworkMap({
         >
             <svg
                 width="100%"
-                height="100%"
+                style={{ flex: 1, minHeight: 0 }}
                 viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
                 preserveAspectRatio="xMidYMid meet"
                 role="img"
                 aria-label="Mapa esquemático"
             >
+                {onMapPress && (
+                    <rect
+                        width={WIDTH}
+                        height={HEIGHT}
+                        fill="transparent"
+                        style={{ cursor: "crosshair" }}
+                        onClick={pressMap}
+                    />
+                )}
                 {projected.path.length > 1 && (
                     <path
                         d={polylinePath(projected.path)}
@@ -83,7 +115,7 @@ export function NetworkMap({
                     )
                 })}
             </svg>
-            <View style={[styles.caption, { backgroundColor: colors.surface }]}>
+            <View style={styles.caption}>
                 <AppText variant="caption" tone="muted">
                     Vista esquemática (en el teléfono se muestra el mapa real)
                 </AppText>
@@ -98,12 +130,9 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         minHeight: 220
     },
+    // La leyenda va debajo del dibujo y no encima, para no tapar los paraderos cercanos al borde.
     caption: {
-        position: "absolute",
-        left: 10,
-        bottom: 10,
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 8
+        paddingHorizontal: 12,
+        paddingBottom: 8
     }
 })
